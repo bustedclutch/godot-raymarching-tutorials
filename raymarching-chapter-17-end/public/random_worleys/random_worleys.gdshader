@@ -11,6 +11,7 @@ uniform float f4 = 0.;
 uniform float exponent = 1.;
 uniform float normalize_factor = 1.;
 uniform bool normalized_bool = false;
+uniform float z = 0.5;
 
 void winners_podium(float input_distance, inout float distance_array[5]){
 	if (input_distance < distance_array[0]){
@@ -117,42 +118,98 @@ vec2 random_local_point(uint grid_id_x, uint grid_id_y){
 
 void fragment() {
 	vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
-	vec3 col = vec3(0.); //Declares a color vector3 and zero it out
-	//uv = uv+ 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example
-	uint uv_grid_id_x = grid_id_x(uv); //Helper finds the X cell number using uv
-	uint uv_grid_id_y = grid_id_y(uv); //Helper finds the Y cell number using uv
+	vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
+	//uv = uv+ 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
+	uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
+	uint uv_grid_id_y = grid_id_y(uv); //Helper finds the *global* Y cell number using uv
+	uint uv_grid_id_z = uint(int(floor(z)));
 	float worley_distances[5] = float[5](MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE);
 	//Declare an array of floats, each with a default sentinel value set by MAX-DISTANCE constant
-	vec2 local_current_pos = vec2(fract(uv.x),fract(uv.y)); //Finds the local coordinate within the current grid cell
-	for (int local_y = -1; local_y<=1; local_y++){ //Neighbor-checking loop. Loop through three rows, bottom row first
-		for (int local_x = -1; local_x<=1; local_x++){ //Loop through three columns, left column first
-			//Remember that the math below is about *test* cells, usually not the cell the current pixel lives in.
-			//Though you're also going to test the distances in the cell the pixel resides in.
-			uint cell_uint_x = uint(int(uv_grid_id_x) + local_x); //Get test cell's uint identifiers for x 
-			uint cell_uint_y = uint(int(uv_grid_id_y) + local_y); //Get test cell's uint identifiers for y
-			vec2 random_loc_p = random_local_point(cell_uint_x,cell_uint_y); //Pass the neighbor cell's uint identifiers in to get a random local point
-			//The rlp helper receives two uints and returns a vec2 for a *local* location, just between 0 and 1 for x and y.
-			//The pseudo-random point is consistent for any given cell in the grid.
-			random_loc_p.x += float(local_x); //Update the random point with the neighborhood address. This is -1, 0, or 1.
-			//Because those are integers, you have to cast it as a float first. The result is something like -0.23442
-			random_loc_p.y += float(local_y); //Same for y.
-			//get the distance from the neighborhood cell random point
-			//to the current local position in UV space
-			float dist = distance(random_loc_p, local_current_pos); //Find the distance from your current position, expressed
-			//in local terms (0.323, 0.889) and the tested cell's point (1.2023, 0.323).
-			winners_podium(dist, worley_distances); //worley_distances isn't scoped within the loop--the winner's podium
-			//function thus reaches outside of the loop to update the array as the loop runs to get the correct values.
-			//It's only able to do this because winners_podium declared its parameter as "inout".
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z)); //Finds the *local* XY coordinate within the current grid cell
+	for (int local_z = -1; local_z<=1; local_z++){
+		for (int local_y = -1; local_y<=1; local_y++){ //Neighbor-checking loop. Loops through three rows, bottom row first
+			for (int local_x = -1; local_x<=1; local_x++){ //Loops through three columns, left column first
+				//Remember that the math below is about *test* cells. All nine cells get tested, including the 
+				//one in the center that the present pixel resides in.
+				uint cell_uint_x = uint(int(uv_grid_id_x) + local_x); //Get test cell's uint identifiers for x 
+				uint cell_uint_y = uint(int(uv_grid_id_y) + local_y); //Get test cell's uint identifiers for y
+				uint cell_uint_z = uint(int(uv_grid_id_z) + local_z);
+				vec2 random_loc_p = random_local_point(cell_uint_x,cell_uint_y); //Pass the neighbor cell's uint identifiers in to get a random local point
+				//The rlp helper receives two uints and returns a vec2 for a *local* location, just between 0 and 1 for x and y.
+				//The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
+				random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
+				//loop. This is -1, 0, or 1.
+				//Because those are integers, you have to cast it as a float first. The result is something like -0.23442
+				random_loc_p.y += float(local_y); //Same for y.
+				float dist = distance(random_loc_p, local_current_pos); //Find the distance from your current position, expressed
+				//in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
+				//expressed in neighborhood/local terms (1.2023, 0.323).
+				winners_podium(dist, worley_distances); //worley_distances isn't scoped within the loop--the winner's podium
+				//function thus reaches outside of the loop to update the array as the loop runs to get the correct values.
+				//It's only able to do this because winners_podium declared its parameter as "inout". Without that specific
+				//language, it would bug out and you'd never notice. Ooof!
+			}
 		}
-	}
+	} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A FOURTH DIMENSION
 	float result = f0*worley_distances[0] + f1*worley_distances[1] + f2*worley_distances[2] + f3*worley_distances[3] + f4*worley_distances[4];
-	result = abs(result);
-	if (normalized_bool){
+	result = abs(result); //Godot absolutely accepts below zero values for colors, and does weird things with those values. You thus
+	//have to do an absolute value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
+	//on style/taste/your current state of ennui.
+	if (normalized_bool){ //This was a normalization we did to make seeing the effects of random noise generation easier in the interface.
 		result = result / (UV.x*normalize_factor);
 	}
-	result = pow(result, exponent);
-	col = vec3(result);
+	result = pow(result, exponent); //Worley noise, like a vast number of other shading witchcraft, is sometimes only visibile
+	//when exaggerating the values by raising them with an exponent. Otherwise many of our most valuable effects will be too muted to see.
+	col = vec3(result); //Lord help you if you got this far but don't know what this line does.
 	
-	col = col + grid_line(uv, scale);
-	ALBEDO = col; ALPHA = 1.0;
+	col = col + grid_line(uv, scale); //Add the grid lines.
+	ALBEDO = col; ALPHA = 1.0; //Godot specific. Remember when writing in other languages, you often put the final result in a vec4, where the
+	//first three floats are for rgb, and the fourth is for alpha.
 }
+
+//void fragment() {
+	//vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
+	//vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
+	////uv = uv+ 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
+	//uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
+	//uint uv_grid_id_y = grid_id_y(uv); //Helper finds the *global* Y cell number using uv
+	//float worley_distances[5] = float[5](MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE);
+	////Declare an array of floats, each with a default sentinel value set by MAX-DISTANCE constant
+	//vec2 local_current_pos = vec2(fract(uv.x),fract(uv.y)); //Finds the *local* XY coordinate within the current grid cell
+	//for (int local_y = -1; local_y<=1; local_y++){ //Neighbor-checking loop. Loops through three rows, bottom row first
+		//for (int local_x = -1; local_x<=1; local_x++){ //Loops through three columns, left column first
+			////Remember that the math below is about *test* cells. All nine cells get tested, including the 
+			////one in the center that the present pixel resides in.
+			//uint cell_uint_x = uint(int(uv_grid_id_x) + local_x); //Get test cell's uint identifiers for x 
+			//uint cell_uint_y = uint(int(uv_grid_id_y) + local_y); //Get test cell's uint identifiers for y
+			//vec2 random_loc_p = random_local_point(cell_uint_x,cell_uint_y); //Pass the neighbor cell's uint identifiers in to get a random local point
+			////The rlp helper receives two uints and returns a vec2 for a *local* location, just between 0 and 1 for x and y.
+			////The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
+			//random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
+			////loop. This is -1, 0, or 1.
+			////Because those are integers, you have to cast it as a float first. The result is something like -0.23442
+			//random_loc_p.y += float(local_y); //Same for y.
+			//float dist = distance(random_loc_p, local_current_pos); //Find the distance from your current position, expressed
+			////in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
+			////expressed in neighborhood/local terms (1.2023, 0.323).
+			//winners_podium(dist, worley_distances); //worley_distances isn't scoped within the loop--the winner's podium
+			////function thus reaches outside of the loop to update the array as the loop runs to get the correct values.
+			////It's only able to do this because winners_podium declared its parameter as "inout". Without that specific
+			////language, it would bug out and you'd never notice. Ooof!
+		//}
+	//} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A FOURTH DIMENSION
+	//float result = f0*worley_distances[0] + f1*worley_distances[1] + f2*worley_distances[2] + f3*worley_distances[3] + f4*worley_distances[4];
+	//result = abs(result); //Godot absolutely accepts below zero values for colors, and does weird things with those values. You thus
+	////have to do an absolute value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
+	////on style/taste/your current state of ennui.
+	//if (normalized_bool){ //This was a normalization we did to make seeing the effects of random noise generation easier in the interface.
+		//result = result / (UV.x*normalize_factor);
+	//}
+	//result = pow(result, exponent); //Worley noise, like a vast number of other shading witchcraft, is sometimes only visibile
+	////when exaggerating the values by raising them with an exponent. Otherwise many of our most valuable effects will be too muted to see.
+	//col = vec3(result); //Lord help you if you got this far but don't know what this line does.
+	//
+	//col = col + grid_line(uv, scale); //Add the grid lines.
+	//ALBEDO = col; ALPHA = 1.0; //Godot specific. Remember when writing in other languages, you often put the final result in a vec4, where the
+	////first three floats are for rgb, and the fourth is for alpha.
+//}
