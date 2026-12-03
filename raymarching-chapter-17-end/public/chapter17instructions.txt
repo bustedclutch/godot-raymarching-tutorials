@@ -229,7 +229,7 @@ THE REFACTOR BEGINS
 
 At the top, I'll add a Z as a uniform:
 
-	uniform float z = 0.5;
+	uniform float z_source = 0.5;
 
 I then need a follow-up for the grid_id helpers that addresses z. Right now, this existing code:
 
@@ -237,7 +237,7 @@ I then need a follow-up for the grid_id helpers that addresses z. Right now, thi
 
 ...is an overglamorous way of just grabbing the floor of uv.y and casting it as an unsigned integer. We can do that in a one liner without creating another helper function, because we're professionals now!
 
-	uint uv_grid_id_z = uint(int(floor(z)));
+	uint uv_grid_id_z = uint(int(floor(z_source)));
 
 Note that you get its floor, then cast it as an integer, then cast it as an unsigned integer. 
 
@@ -247,7 +247,7 @@ The local current position line that is currently this:
 
 ...just needs to be refashioned as a vec3 that grabs the fractional part of z for its third coordinate. Replace it with this:
 
-	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z));
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z_source));
 
 At this moment, the shader breaks, because code below relies on that being a vec3.
 
@@ -272,21 +272,7 @@ Now we arrive at the first change that offers substantive complexity. We have th
 
 The random_local_point function needs an upgrade, because right now it's receiving two unsigned integers for X and Y and it needs to receive three and spit out a vec3.
 
-The random local point function currently says:
-
-	vec2 random_local_point(uint grid_id_x, uint grid_id_y){
-		uint combined_uint_for_hashing = combined_x_and_y_uint(grid_id_x, grid_id_y);
-		uint combined_hash_uint = wellons_integer_hashed(combined_uint_for_hashing);
-		uint x_uint = combined_hash_uint >> 16u;
-		uint y_uint = combined_hash_uint &0xFFFFu;
-		float x_normalized_hash = float(x_uint) / float(65536);
-		float y_normalized_hash = float(y_uint) / float(65536);
-		return vec2(x_normalized_hash, y_normalized_hash);
-	}
-
-It combines the two integers into one integer, hashes that integer, and takes the left half of the hash and divides by 65,536 to find X, and takes the right half of the hash and divides by 65,536 to produce Y. (As a brief reminder of bitwise operations, the >> is a bitshift 16 bits to the right, which nukes all 16 bits to the left, while the & is the AND operator, and doing AND on a 32 bit number where the right 16 bits are all 1's and the left 16 bits are all zeros nukes everything on the left.)
-
-Now, you *could* divide up your resulting hash into three pieces instead of two. It's actually the cheaper approach, but it's harder to code. So for now, we're going to take the expensive route and cheat. The cheating maneuver is to "hash the hash". Just to make it obvious where stuff happens:
+The random local point function currently does this:
 
 	vec2 random_local_point(uint grid_id_x, uint grid_id_y){
 
@@ -294,7 +280,7 @@ Now, you *could* divide up your resulting hash into three pieces instead of two.
 
 		uint combined_uint_for_hashing = combined_x_and_y_uint(grid_id_x, grid_id_y);
 
-			//That combined uint gets hashed:
+			//That combined uint gets hashed; the below line doesn't operate in three dimensions so it doesn't need to change:
 
 		uint combined_hash_uint = wellons_integer_hashed(combined_uint_for_hashing);
 
@@ -305,16 +291,181 @@ Now, you *could* divide up your resulting hash into three pieces instead of two.
 		float x_normalized_hash = float(x_uint) / float(65536);
 		float y_normalized_hash = float(y_uint) / float(65536);
 
-			//But after we've pulled the X and Y out, maybe we can do some other stuff with that hash.
+			//But after we've pulled the X and Y out, we need additional witchcraft to get a Z coordinate.
 
 		return vec2(x_normalized_hash, y_normalized_hash);
 	}
 
 
+In short, the function combines the two integers into one integer, hashes that integer, and takes the left half of the hash and divides by 65,536 to find X, and takes the right half of the hash and divides by 65,536 to produce Y. (As a brief reminder of bitwise operations, the >> is a bitshift 16 bits to the right, which nukes all 16 bits to the left, while the & is the AND operator, and doing AND on a 32 bit number where the right 16 bits are all 1's and the left 16 bits are all zeros nukes everything on the left.)
+
+The very very first thing to change, and the easiest, is the first line that declares the function. Declare it to return a vec3 instead of a vec2, and give it its third parameter:
+
+	vec3 random_local_point(uint grid_id_x, uint grid_id_y, uint grid_id_z){
+
+The first line of code within the function also needs an update. It's a function-within-a-function, the combiner.
+
+THE RUSSIAN DOLL: THE COMBINER 
+
+Within the local point function is another function that's dealing in two dimensions rather than three. That's the combiner. The function combined_x_and_y_uint() currently looks like this:
+
+	uint combined_x_and_y_uint(uint x, uint y){
+		x *= 0x27d4eb2du ; //multiply by a big random odd constant
+		y *= 0x165667b1u ; //multiply by some other big random odd constant
+		x &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
+		y &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
+		return x ^ y ; //return x combined with y using XOR
+	}
+
+The combiner needs to accept three instead of two. That's rather simple here--just multiply Z by a third big, random odd constant, mask it to prevent it from diverging from the GPU, and add it to the XOR situation:
+
+	uint combined_x_and_y_and_z_uint(uint x, uint y, uint z){
+		x *= 0x27d4eb2du ; //multiply by a big random odd constant
+		y *= 0x165667b1u ; //multiply by some other big random odd constant
+		z *= 0x9e3779b1u; //Z gets multipled by a third big random odd constant
+		x &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
+		y &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
+		z &= 0xFFFFFFFFu ; //AND mask for Z as well
+		return x ^ y ^ z ; //return x, y, and z combined via XOR
+	}
+
+As a reminder, the mask does *nothing* within the shader, which only does stuff in 32 bits, at least, my GPU, at this tiny moment in time. (I've learned from reading shader books that technology changes very fast.) The mask is just there for if and when I copy and paste this code into Gdscript, which operates in 64 bits (for now!). 
+
+If your own OCD causes you to dislike code that doesn't do anything, feel free to strip the masking lines. The multiplication and XOR are all that matter here.
+
+RETURNING TO RANDOM LOCAL POINT
+
+Update the first line that uses the old combiner so that it uses the new one:
+
+	uint combined_uint_for_hashing = combined_x_and_y_and_z_uint(grid_id_x, grid_id_y, grid_id_z); //Deploy the new combiner
+
+The second step of the current random local point function is this line: 
+
+	uint combined_hash_uint = wellons_integer_hashed(combined_uint_for_hashing);
+
+That line doesn't need to change. The question is what to do with the rest, which currently splits the hash in two and gets X and Y from each half.
+
+You *could* divide up your resulting hash into three pieces instead of two. It's actually the cheaper approach, but it's harder to code. So for now, we're going to take the expensive route and cheat. The cheating maneuver is to "hash the hash". 
+
+That hash we divided in half to obtain X and Y can be reused, like a sourdough bread starter. You just run the entire hash through the Wellons hash a second time. Just before the return line of the existing function, hash the existing hash again:
+
+	combined_hash_uint = wellons_integer_hashed(combined_hash_uint); //Hash the hash
+
+You then pick a side from which to extract Z. I'm going to grab the left side, like I did with X. Add two lines immediately below, to extract the left side, and turn the gigantic number into something between 0 and 1:
+
+	uint z_uint = combined_hash_uint >> 16u;
+	float z_normalized_hash = float(z_uint) / float (65536);
+
+Finally, update the return function to construct a vec3 with all three normalized hashes:
+
+	return vec3(x_normalized_hash, y_normalized_hash, z_normalized_hash);
+
+That was a lot, so here's the fully revised random_local_point function, with comments for everything that changed. Note that I used comments to effectively discard lines, but leave them visible to you.
+
+	vec3 random_local_point(uint grid_id_x, uint grid_id_y, uint grid_id_z){ //Update the declaration
+		//uint combined_uint_for_hashing = combined_x_and_y_uint(grid_id_x, grid_id_y); //Discard old combiner
+		uint combined_uint_for_hashing = combined_x_and_y_and_z_uint(grid_id_x, grid_id_y, grid_id_z); //Deploy the new combiner
+		uint combined_hash_uint = wellons_integer_hashed(combined_uint_for_hashing);
+		uint x_uint = combined_hash_uint >> 16u;
+		uint y_uint = combined_hash_uint &0xFFFFu;
+		float x_normalized_hash = float(x_uint) / float(65536);
+		float y_normalized_hash = float(y_uint) / float(65536);
+		combined_hash_uint = wellons_integer_hashed(combined_hash_uint); //Hash the hash
+		uint z_uint = combined_hash_uint >> 16u;
+		float z_normalized_hash = float(z_uint) / float (65536);
+		//return vec2(x_normalized_hash, y_normalized_hash); //Discard old return
+		return vec3(x_normalized_hash, y_normalized_hash, z_normalized_hash);//Construct vec3 with Z added
+	}
+
+
+RETURNING TO FRAGMENT()
+
+We can now update the call to the random local point function, having it instead produce a vec3 and providing its z argument:
+
+	vec3 random_loc_p = random_local_point(cell_uint_x,cell_uint_y,cell_uint_z);
+
+THIS IS WHEN THE SHADER COMPILES AGAIN, BUT WE'RE NOT DONE!
+
+The shader returns to compiling at this moment. So, are we done? No. Don't get hasty. Keep reading the fragment function for other mentions of X and Y, and you'll see these two guys hiding deep in the for loops:
+
+				random_loc_p.x += float(local_x); 
+				random_loc_p.y += float(local_y);
+
+Add the corresponding line for Z:
+
+				random_loc_p.z += float(local_z); //And finally same for z.
+
+NOW WE'RE DONE?
+
+Well, it's time to test with something that animates. The default in these situations is TIME.
+
+EPILEPSY WARNING
+
+Coding shaders isn't the friendliest hobby for visual epileptics. As soon as you experiment with adding TIME, you can produce rapidly fluctuating chaos. You have a few options; you can make tiny changes, one at a time, to the code itself, to get a sense of things.But for long term success, I would recommend coding something that makes updates at a frequency that doesn't trigger you. That way, you can still see movement, but in slow-motion, rather than turning it into a high frequency strobe light. My chapters about setting shader parameters in Godot should more than prepare you to write something that suits you; if you choose to do this, let me know and I'll post it. (My epilepsy is not of the strobe-light variety.)
+
+As an aside to the non-epileptics, if you're coding shaders, do yourself the favor of consulting the online resources that prescribe limits on what effects can and can't be put into a shader. I promise they won't diminish your creativity--the great majority of triggers are visually distasteful. 
+
+DEPLOYING time
+
+TIME is a built-in, but you can't write it everywhere. The shader won't compile with TIME as a uniform; uniforms need to be fixed when they first compile.
+
+So where do you put TIME in?
+
+Well, there's only two mentions of it in fragment(), so you can replace both mentions, but to avoid risking bugs, I'll do a step of abstraction and add to the top of the fragment shader this creation:
+
+	float animated_z = z_source + TIME;
+
+Then, the two mentions of z_source within fragment() get replaced with animated_z:
+
+	//uint uv_grid_id_z = uint(int(floor(z_source))); //Without animated time. Choose below line or this one.
+	uint uv_grid_id_z = uint(int(floor(animated_z))); //With animated Z. Choose above line or this one.
+
+...and its compantion fract portion:
+
+	//vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z_source)); //Finds the *local* XY coordinate within the current grid cell
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //With animated Z. Choose above line or this one.
+
+HAVE SOME FUN WITH IT
+
+Go ahead and launch the game/scene, hit the randomize button a few times, and play with the exponent, to see what effects come out. Though the effects are endless, the first thing you'll probably notice is that it looks water-ish. Claude alleges the below current trends for water, which I've pasted word for word:
+
+	CLAUDE'S ALLEGATIONS ABOUT CURRENT TRENDS IN WATER SHADERS
+
+	Small wind ripples on a surface:
+		Two scrolling normal maps. The same ripple texture slides in two different directions at different speeds, and the two are blended. This is the most common choiin games, and it's cheap.
+
+	Rolling waves:
+		Gerstner waves in the vertex shader, which move the actual geometry.
+
+	Realistic open ocean:
+		FFT ocean, after Tessendorf's method. It's heavy and usually computed on the GPU ahead of time.
+
+	Raindrop rings:
+		A cell grid with expanding rings. Each cell gets a random centnd a ring grows out from it with TIME.
+
+	Caustics, stylized cartoon water:
+		Animated Worley noise, which is what this chapter builds.  
+
+"Caustics" are those bright lines you see at the bottom of a clear pool floor.
+
+A FEW NOTES ABOUT EFFICIENCY AND ACTUAL PRACTICE, and TEXTURE DETAIL
+
+You might choose to generate this noise ahead of time and bake it to a texture, rather than calculating it constantly for every pixel of every frame. It can be cheaper, depending on what you're doing. Baked noise has aesthetic and substantive costs. Baked noise can visually repeat or look ugly when zooming in. Baked noise might not be practical if you need to generate an entire planet or universe, for which I believe games usually turn to compute shaders (or the CPU, depending on the noise).
+
+Clouds rely on baked noise, sometimes through compute shaders, to avoid setting the GPU on fire. So I'll have to address baked noise in a subsequent chapter in order to make clouds possible.
+
+EXTENSIONS 
+
+In terms of how to extend this chapter, I would mess around with that Z animation. Maybe add it to the UI, or applying a normalized SIN curve to it. A deliberate shake effect would be interesting.
+
+COMING IN THE NEXT CHAPTERS
+
+We began this journey because we needed 3D noise to apply to a raymarched object. We now have that noise, so it shouldn't be too crazy to give the objects in the raymarched scene various Worley textures.
+
+After that, with raymarching warmed back up, the book/journal can start dealing with secondary rays, which will enable shadows, translucency, accumulation, reflection, and refraction. 
+
 
 
 TO DO:
-"Hash the hash" section is still very messy and needs a redo to account for the redo of the combiner function.
-Code it
 Typo check
-Extensions
+Error check

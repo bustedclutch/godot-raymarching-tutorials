@@ -11,7 +11,7 @@ uniform float f4 = 0.;
 uniform float exponent = 1.;
 uniform float normalize_factor = 1.;
 uniform bool normalized_bool = false;
-uniform float z = 0.5;
+uniform float z_source = 0.5;
 
 void winners_podium(float input_distance, inout float distance_array[5]){
 	if (input_distance < distance_array[0]){
@@ -74,6 +74,16 @@ uint combined_x_and_y_uint(uint x, uint y){
 	return x ^ y ; //return x combined with y using XOR
 }
 
+uint combined_x_and_y_and_z_uint(uint x, uint y, uint z){
+	x *= 0x27d4eb2du ; //multiply by a big random odd constant
+	y *= 0x165667b1u ; //multiply by some other big random odd constant
+	z *= 0x9e3779b1u; //Z gets multipled by a third big random odd constant
+	x &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
+	y &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
+	z &= 0xFFFFFFFFu ; //AND mask for Z as well
+	return x ^ y ^ z ; //return x, y, and z combined via XOR
+}
+
 uint wellons_integer_hashed(uint input){
 	uint x = input;
 	x ^= x >> 16u;
@@ -106,26 +116,48 @@ vec2 uv_math(vec2 xy, float local_scale){
 	return uv;
 }
 
-vec2 random_local_point(uint grid_id_x, uint grid_id_y){
-	uint combined_uint_for_hashing = combined_x_and_y_uint(grid_id_x, grid_id_y);
+vec3 random_local_point(uint grid_id_x, uint grid_id_y, uint grid_id_z){ //Update the declaration
+	//uint combined_uint_for_hashing = combined_x_and_y_uint(grid_id_x, grid_id_y); //Discard old combiner
+	uint combined_uint_for_hashing = combined_x_and_y_and_z_uint(grid_id_x, grid_id_y, grid_id_z); //Deploy the new combiner
 	uint combined_hash_uint = wellons_integer_hashed(combined_uint_for_hashing);
 	uint x_uint = combined_hash_uint >> 16u;
 	uint y_uint = combined_hash_uint &0xFFFFu;
 	float x_normalized_hash = float(x_uint) / float(65536);
 	float y_normalized_hash = float(y_uint) / float(65536);
-	return vec2(x_normalized_hash, y_normalized_hash);
+	combined_hash_uint = wellons_integer_hashed(combined_hash_uint); //Hash the hash
+	uint z_uint = combined_hash_uint >> 16u;
+	float z_normalized_hash = float(z_uint) / float (65536);
+	//return vec2(x_normalized_hash, y_normalized_hash); //Discard old return
+	return vec3(x_normalized_hash, y_normalized_hash, z_normalized_hash);//Construct vec3 with Z added
 }
 
+//vec2 random_local_point(uint grid_id_x, uint grid_id_y){
+	//uint combined_uint_for_hashing = combined_x_and_y_uint(grid_id_x, grid_id_y);
+	//uint combined_hash_uint = wellons_integer_hashed(combined_uint_for_hashing);
+	//uint x_uint = combined_hash_uint >> 16u;
+	//uint y_uint = combined_hash_uint &0xFFFFu;
+	//float x_normalized_hash = float(x_uint) / float(65536);
+	//float y_normalized_hash = float(y_uint) / float(65536);
+	//return vec2(x_normalized_hash, y_normalized_hash);
+//}
+
 void fragment() {
+	float animated_z = z_source + TIME;
 	vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
 	vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
 	//uv = uv+ 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
 	uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
 	uint uv_grid_id_y = grid_id_y(uv); //Helper finds the *global* Y cell number using uv
-	uint uv_grid_id_z = uint(int(floor(z)));
+	
+	//uint uv_grid_id_z = uint(int(floor(z_source))); //Without animated time. Choose below line or this one.
+	uint uv_grid_id_z = uint(int(floor(animated_z))); //With animated Z. Choose above line or this one.
+	
 	float worley_distances[5] = float[5](MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE);
 	//Declare an array of floats, each with a default sentinel value set by MAX-DISTANCE constant
-	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z)); //Finds the *local* XY coordinate within the current grid cell
+	
+	//vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z_source)); //Finds the *local* XY coordinate within the current grid cell
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //With animated Z. Choose above line or this one.
+	
 	for (int local_z = -1; local_z<=1; local_z++){
 		for (int local_y = -1; local_y<=1; local_y++){ //Neighbor-checking loop. Loops through three rows, bottom row first
 			for (int local_x = -1; local_x<=1; local_x++){ //Loops through three columns, left column first
@@ -134,13 +166,14 @@ void fragment() {
 				uint cell_uint_x = uint(int(uv_grid_id_x) + local_x); //Get test cell's uint identifiers for x 
 				uint cell_uint_y = uint(int(uv_grid_id_y) + local_y); //Get test cell's uint identifiers for y
 				uint cell_uint_z = uint(int(uv_grid_id_z) + local_z);
-				vec2 random_loc_p = random_local_point(cell_uint_x,cell_uint_y); //Pass the neighbor cell's uint identifiers in to get a random local point
+				vec3 random_loc_p = random_local_point(cell_uint_x,cell_uint_y,cell_uint_z); //Pass the neighbor cell's uint identifiers in to get a random local point
 				//The rlp helper receives two uints and returns a vec2 for a *local* location, just between 0 and 1 for x and y.
 				//The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
 				random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
 				//loop. This is -1, 0, or 1.
 				//Because those are integers, you have to cast it as a float first. The result is something like -0.23442
 				random_loc_p.y += float(local_y); //Same for y.
+				random_loc_p.z += float(local_z); //And finally same for z.
 				float dist = distance(random_loc_p, local_current_pos); //Find the distance from your current position, expressed
 				//in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
 				//expressed in neighborhood/local terms (1.2023, 0.323).

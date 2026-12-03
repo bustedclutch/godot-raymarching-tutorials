@@ -17,6 +17,7 @@ shader_parameter/f4 = 0.0
 shader_parameter/exponent = 1.0
 shader_parameter/normalize_factor = 1.0
 shader_parameter/normalized_bool = true
+shader_parameter/z_source = 0.5
 
 [node name="RandomWorleys" type="Node3D" unique_id=1875550202]
 
