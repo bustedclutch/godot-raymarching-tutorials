@@ -152,17 +152,17 @@ void fragment() {
 	uint uv_grid_id_z = uint(int(floor(animated_z)));
 	float worley_distances[5] = float[5](MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE);
 	//Declare an array of floats, each with a default sentinel value set by MAX_DISTANCE constant
-	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //Finds the *local* XY coordinate within the current grid cell
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //Finds the *local* XYZ coordinate within the current grid cell
 	for (int local_z = -1; local_z<=1; local_z++){
 		for (int local_y = -1; local_y<=1; local_y++){ //Neighbor-checking loop. Loops through three rows, bottom row first
 			for (int local_x = -1; local_x<=1; local_x++){ //Loops through three columns, left column first
-				//Remember that the math below is about *test* cells. All nine cells get tested, including the 
+				//Remember that the math below is about *test* cells. All twenty-seven cells get tested, including the 
 				//one in the center that the present pixel resides in.
 				uint cell_uint_x = uint(int(uv_grid_id_x) + local_x); //Get test cell's uint identifiers for x 
 				uint cell_uint_y = uint(int(uv_grid_id_y) + local_y); //Get test cell's uint identifiers for y
 				uint cell_uint_z = uint(int(uv_grid_id_z) + local_z);
 				vec3 random_loc_p = random_local_point(cell_uint_x,cell_uint_y,cell_uint_z); //Pass the neighbor cell's uint identifiers in to get a random local point
-				//The rlp helper receives two uints and returns a vec2 for a *local* location, just between 0 and 1 for x and y.
+				//The rlp helper receives three uints and returns a vec3 for a *local* location, just between 0 and 1 for x, y, and z.
 				//The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
 				random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
 				//loop. This is -1, 0, or 1.
@@ -170,8 +170,8 @@ void fragment() {
 				random_loc_p.y += float(local_y); //Same for y.
 				random_loc_p.z += float(local_z); //And finally same for z.
 				float dist = distance(random_loc_p, local_current_pos); //Find the distance between your current position, expressed
-				//in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
-				//expressed in neighborhood/local terms (1.2023, 0.323).
+				//in local/neighborhood terms (0.323, 0.889, 0.5) and the tested cell's point, also 
+				//expressed in neighborhood/local terms (1.2023, 0.323, -0.614).
 				winners_podium(dist, worley_distances); //worley_distances isn't scoped within the loop--the winner's podium
 				//function thus reaches outside of the loop to update the array as the loop runs to get the correct values.
 				//It's only able to do this because winners_podium declared its parameter as "inout". Without that specific
