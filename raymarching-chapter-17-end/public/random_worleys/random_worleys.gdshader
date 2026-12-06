@@ -36,10 +36,10 @@ void winners_podium(float input_distance, inout float distance_array[5]){
 		distance_array[4]=input_distance;}
 	}
 
-	vec2 local_space_uv_coordinate(vec2 xy){
-		return vec2(fract(xy.x), fract(xy.y));
-	}
-	
+vec2 local_space_uv_coordinate(vec2 xy){
+	return vec2(fract(xy.x), fract(xy.y));
+}
+
 
 
 uint grid_id_x(vec2 xy){
@@ -77,7 +77,7 @@ uint combined_x_and_y_uint(uint x, uint y){
 uint combined_x_and_y_and_z_uint(uint x, uint y, uint z){
 	x *= 0x27d4eb2du ; //multiply by a big random odd constant
 	y *= 0x165667b1u ; //multiply by some other big random odd constant
-	z *= 0x9e3779b1u; //Z gets multipled by a third big random odd constant
+	z *= 0x9e3779b1u ; //Z gets multiplied by a third big random odd constant
 	x &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
 	y &= 0xFFFFFFFFu ; //AND mask to prevent 64 bit CPU from diverging from 32 bit GPU
 	z &= 0xFFFFFFFFu ; //AND mask for Z as well
@@ -142,22 +142,17 @@ vec3 random_local_point(uint grid_id_x, uint grid_id_y, uint grid_id_z){ //Updat
 //}
 
 void fragment() {
-	float animated_z = z_source + TIME;
+	float animated_z = z_source;
+	//animated_z += TIME; //Uncomment this line to turn animation on and off. Coding with an animation active will drive you insane.
 	vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
 	vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
-	//uv = uv+ 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
+	//uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
 	uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
 	uint uv_grid_id_y = grid_id_y(uv); //Helper finds the *global* Y cell number using uv
-	
-	//uint uv_grid_id_z = uint(int(floor(z_source))); //Without animated time. Choose below line or this one.
-	uint uv_grid_id_z = uint(int(floor(animated_z))); //With animated Z. Choose above line or this one.
-	
+	uint uv_grid_id_z = uint(int(floor(animated_z)));
 	float worley_distances[5] = float[5](MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE);
-	//Declare an array of floats, each with a default sentinel value set by MAX-DISTANCE constant
-	
-	//vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z_source)); //Finds the *local* XY coordinate within the current grid cell
-	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //With animated Z. Choose above line or this one.
-	
+	//Declare an array of floats, each with a default sentinel value set by MAX_DISTANCE constant
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //Finds the *local* XY coordinate within the current grid cell
 	for (int local_z = -1; local_z<=1; local_z++){
 		for (int local_y = -1; local_y<=1; local_y++){ //Neighbor-checking loop. Loops through three rows, bottom row first
 			for (int local_x = -1; local_x<=1; local_x++){ //Loops through three columns, left column first
@@ -171,10 +166,10 @@ void fragment() {
 				//The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
 				random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
 				//loop. This is -1, 0, or 1.
-				//Because those are integers, you have to cast it as a float first. The result is something like -0.23442
+				//Because those are integers, you have to cast them as floats first. The result is something like "-0.23442".
 				random_loc_p.y += float(local_y); //Same for y.
 				random_loc_p.z += float(local_z); //And finally same for z.
-				float dist = distance(random_loc_p, local_current_pos); //Find the distance from your current position, expressed
+				float dist = distance(random_loc_p, local_current_pos); //Find the distance between your current position, expressed
 				//in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
 				//expressed in neighborhood/local terms (1.2023, 0.323).
 				winners_podium(dist, worley_distances); //worley_distances isn't scoped within the loop--the winner's podium
@@ -185,13 +180,13 @@ void fragment() {
 		}
 	} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A FOURTH DIMENSION
 	float result = f0*worley_distances[0] + f1*worley_distances[1] + f2*worley_distances[2] + f3*worley_distances[3] + f4*worley_distances[4];
-	result = abs(result); //Godot absolutely accepts below zero values for colors, and does weird things with those values. You thus
-	//have to do an absolute value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
+	result = abs(result); //Godot absolutely accepts below-zero values for colors, and does weird things with those values. You thus
+	//have to do an absolute-value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
 	//on style/taste/your current state of ennui.
 	if (normalized_bool){ //This was a normalization we did to make seeing the effects of random noise generation easier in the interface.
 		result = result / (UV.x*normalize_factor);
 	}
-	result = pow(result, exponent); //Worley noise, like a vast number of other shading witchcraft, is sometimes only visibile
+	result = pow(result, exponent); //Worley noise, like other shading witchcraft, is sometimes only visible
 	//when exaggerating the values by raising them with an exponent. Otherwise many of our most valuable effects will be too muted to see.
 	col = vec3(result); //Lord help you if you got this far but don't know what this line does.
 	
@@ -203,11 +198,11 @@ void fragment() {
 //void fragment() {
 	//vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
 	//vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
-	////uv = uv+ 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
+	////uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
 	//uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
 	//uint uv_grid_id_y = grid_id_y(uv); //Helper finds the *global* Y cell number using uv
 	//float worley_distances[5] = float[5](MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE,MAX_DISTANCE);
-	////Declare an array of floats, each with a default sentinel value set by MAX-DISTANCE constant
+	////Declare an array of floats, each with a default sentinel value set by MAX_DISTANCE constant
 	//vec2 local_current_pos = vec2(fract(uv.x),fract(uv.y)); //Finds the *local* XY coordinate within the current grid cell
 	//for (int local_y = -1; local_y<=1; local_y++){ //Neighbor-checking loop. Loops through three rows, bottom row first
 		//for (int local_x = -1; local_x<=1; local_x++){ //Loops through three columns, left column first
@@ -220,9 +215,9 @@ void fragment() {
 			////The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
 			//random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
 			////loop. This is -1, 0, or 1.
-			////Because those are integers, you have to cast it as a float first. The result is something like -0.23442
+			////Because those are integers, you have to cast them as floats first. The result is something like "-0.23442".
 			//random_loc_p.y += float(local_y); //Same for y.
-			//float dist = distance(random_loc_p, local_current_pos); //Find the distance from your current position, expressed
+			//float dist = distance(random_loc_p, local_current_pos); //Find the distance between your current position, expressed
 			////in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
 			////expressed in neighborhood/local terms (1.2023, 0.323).
 			//winners_podium(dist, worley_distances); //worley_distances isn't scoped within the loop--the winner's podium
@@ -232,13 +227,13 @@ void fragment() {
 		//}
 	//} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A FOURTH DIMENSION
 	//float result = f0*worley_distances[0] + f1*worley_distances[1] + f2*worley_distances[2] + f3*worley_distances[3] + f4*worley_distances[4];
-	//result = abs(result); //Godot absolutely accepts below zero values for colors, and does weird things with those values. You thus
-	////have to do an absolute value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
+	//result = abs(result); //Godot absolutely accepts below-zero values for colors, and does weird things with those values. You thus
+	////have to do an absolute-value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
 	////on style/taste/your current state of ennui.
 	//if (normalized_bool){ //This was a normalization we did to make seeing the effects of random noise generation easier in the interface.
 		//result = result / (UV.x*normalize_factor);
 	//}
-	//result = pow(result, exponent); //Worley noise, like a vast number of other shading witchcraft, is sometimes only visibile
+	//result = pow(result, exponent); //Worley noise, like other shading witchcraft, is sometimes only visible
 	////when exaggerating the values by raising them with an exponent. Otherwise many of our most valuable effects will be too muted to see.
 	//col = vec3(result); //Lord help you if you got this far but don't know what this line does.
 	//
