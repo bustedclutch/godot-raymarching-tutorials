@@ -125,8 +125,8 @@ vec3 random_local_point(uint grid_id_x, uint grid_id_y, uint grid_id_z){ //Updat
 	float x_normalized_hash = float(x_uint) / float(65536);
 	float y_normalized_hash = float(y_uint) / float(65536);
 	combined_hash_uint = wellons_integer_hashed(combined_hash_uint); //Hash the hash
-	uint z_uint = combined_hash_uint >> 16u;
-	float z_normalized_hash = float(z_uint) / float (65536);
+	uint z_uint = combined_hash_uint >> 16u; //Extract the left side of the hash to obtain Z.
+	float z_normalized_hash = float(z_uint) / float (65536); //Normalize Z by turning it from a gigantic number to something between 0 and 1
 	//return vec2(x_normalized_hash, y_normalized_hash); //Discard old return
 	return vec3(x_normalized_hash, y_normalized_hash, z_normalized_hash);//Construct vec3 with Z added
 }
@@ -144,7 +144,7 @@ vec3 random_local_point(uint grid_id_x, uint grid_id_y, uint grid_id_z){ //Updat
 void fragment() {
 	float animated_z = z_source;
 	//animated_z += TIME; //Uncomment this line to turn animation on and off. Coding with an animation active will drive you insane.
-	vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
+	vec2 uv = uv_math(UV, scale); //Converts UV built-in input to useful uv's adjusted for scale/monitor
 	vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
 	//uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
 	uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
@@ -166,7 +166,7 @@ void fragment() {
 				//The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
 				random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
 				//loop. This is -1, 0, or 1.
-				//Because those are integers, you have to cast them as floats first. The result is something like "-0.23442".
+				//Because those are integers, you have to cast them as floats first. The updated coordinate is something like "-0.23442", for a cell where you added -1.
 				random_loc_p.y += float(local_y); //Same for y.
 				random_loc_p.z += float(local_z); //And finally same for z.
 				float dist = distance(random_loc_p, local_current_pos); //Find the distance between your current position, expressed
@@ -178,7 +178,7 @@ void fragment() {
 				//language, it would bug out and you'd never notice. Ooof!
 			}
 		}
-	} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A FOURTH DIMENSION
+	} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A THIRD DIMENSION
 	float result = f0*worley_distances[0] + f1*worley_distances[1] + f2*worley_distances[2] + f3*worley_distances[3] + f4*worley_distances[4];
 	result = abs(result); //Godot absolutely accepts below-zero values for colors, and does weird things with those values. You thus
 	//have to do an absolute-value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
@@ -196,7 +196,7 @@ void fragment() {
 }
 
 //void fragment() {
-	//vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
+	//vec2 uv = uv_math(UV, scale); //Converts UV built-in input to useful uv's adjusted for scale/monitor
 	//vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
 	////uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
 	//uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
@@ -215,7 +215,7 @@ void fragment() {
 			////The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
 			//random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
 			////loop. This is -1, 0, or 1.
-			////Because those are integers, you have to cast them as floats first. The result is something like "-0.23442".
+			////Because those are integers, you have to cast them as floats first. The updated coordinate is something like "-0.23442", for a cell where you added -1.
 			//random_loc_p.y += float(local_y); //Same for y.
 			//float dist = distance(random_loc_p, local_current_pos); //Find the distance between your current position, expressed
 			////in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
@@ -225,7 +225,7 @@ void fragment() {
 			////It's only able to do this because winners_podium declared its parameter as "inout". Without that specific
 			////language, it would bug out and you'd never notice. Ooof!
 		//}
-	//} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A FOURTH DIMENSION
+	//} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A THIRD DIMENSION
 	//float result = f0*worley_distances[0] + f1*worley_distances[1] + f2*worley_distances[2] + f3*worley_distances[3] + f4*worley_distances[4];
 	//result = abs(result); //Godot absolutely accepts below-zero values for colors, and does weird things with those values. You thus
 	////have to do an absolute-value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
