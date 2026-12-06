@@ -1,8 +1,12 @@
+GETTING STARTED:
+
+I'm still working within the "random_worleys.gdshader" shader file along with its sister scene, random_worleys.tscn, contained in the public/random_worleys folder.
+
 INTRODUCTION: THINKING ABOUT DIMENSIONS 
 
 First off, as part of growing up in shader land, I'm going to switch from saying "pseudorandom number that's not truly random because it's a deterministic result of a hash function" to the easier to type "stochastic". I had a genius friend in college, Staci, who started a philosophy degree after retiring from a successful runway model career (at 22!) and she referred to uncommon words meant to blow your own horn as, dismissively, "$11 cocktail party words". (This was back when $11 cocktails were expensive.) So, don't start throwing around the word stochastic, or do I guess, if the cocktails are expensive.
 
-Worley noise works by measuring the distance from your current position to a point in a 9 cell cell neighborhood. (We expanded on it by playing with the coefficients of the various distances to points that were further out, but we can ignore that for now.)
+Worley noise works by measuring the distance from your current position to all the points in a 9 cell cell neighborhood, and keeping the closest ones--we've chosen to keep the nearest five, and weighted them with coefficients/uniforms known as f0 through f4.
 
 There's a couple of contenders for how you could animate the patterns produced by Worley noise. And by animate, I mean really animate the noise itself, not just have the entire shader slide or spin or expand or shrink. We want the pattern itself to to actively do stuff.
 
@@ -15,7 +19,7 @@ There's a couple of contenders for how you could animate the patterns produced b
 	CONTENDER 3: Domain warping
 	Alter the uv numbers before any of the Worley math runs. You just add a line like this after the uv_math helper runs:
 		uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME);
-	"Domain warping" is a glamorous phrase for "playing with the input before it gets fed into the bigger function doing most of the work". It's the corrolary of contender 1, "Move the points themselves", it just happens in the beginning rather than near the end.
+	"Domain warping" is a glamorous phrase for "playing with the input before it gets fed into the bigger function doing most of the work". It's the counterpart of contender 1, "Move the points themselves", it just happens in the beginning rather than near the end.
 
 	CONTENDER 4: Whatever else you discover/find/invent
 	I have faith that you can find other options.
@@ -32,7 +36,7 @@ The last couple chapters detoured into creating a save/load interface for the sh
 
 This chapter is about adding a third dimension to the currently two dimensional Worley shader, but I've forgotten how the shader works since I coded it because I spent all of that time in UI land. And then I took a vacation. One of the things I do to get back into a project I've forgotten and become scared of is to just go through it line by line, adding comments for each what line does, until I feel like I've remembered enough to move forward.
 
-Generally speaking, I start with the fragment() function of the shader when I do this. Reading the helper functions first (the functions used by fragment()) is like reading the footnotes first of a book, so I'll only look into those where needed. The zillions of helper functions are defined before fragment(), because they have to be, but that doesn't mean you should read them first. I say this because I read a lot of advice early on that said one should "learn to read code", but I didn't encounter anyone who said "but skip to the main function that may be at the end of the script and read that first", so I'm telling you now. In gdscript, that would mean reading the ready() and process() functions first, regardless of where they appear.
+Generally speaking, I start with the fragment() function of the shader when I do this. Reading the helper functions first (the functions used by fragment()) is like reading the footnotes first of a book, so I'll only look into those where needed. The zillions of helper functions are defined before fragment(), because they have to be, but that doesn't mean you should read them first. I say this because I read a lot of advice early on that said one should "learn to read code", but I didn't encounter anyone who said "but skip to the main function that may be at the end of the script and read that first", so I'm telling you now. In gdscript, that would mean reading the _ready() and _process() functions first, regardless of where they appear.
 
 The fragment() portion of the shader isn't super long:
 
@@ -80,7 +84,7 @@ COMMENTARY FOR THE FRAGMENT SHADER
 This commentary looks challenging to read without the colorful Godot UI, so consider pasting it into Godot for readability, or turn colors on via a Visual Studio Code extension. I also have a Github repo up with an HTML file where you can paste in code and print it out in color on your printer if you want it legible in hand, or to send to an e-reader.
 
 void fragment() {
-	vec2 uv = uv_math(UV, scale); //Converts UV constant to useful uv's adjusted for scale/monitor
+	vec2 uv = uv_math(UV, scale); //Converts UV built-in input to useful uv's adjusted for scale/monitor
 	vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
 	//uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
 	uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
@@ -99,7 +103,7 @@ void fragment() {
 			//The pseudo-random point is consistent for any given cell in the grid, because the hash is consistent.
 			random_loc_p.x += float(local_x); //Update the hash's point with the neighborhood address known to the 
 			//loop. This is -1, 0, or 1.
-			//Because those are integers, you have to cast them as floats first. The result is something like "-0.23442".
+			//Because those are integers, you have to cast them as floats first. The updated coordinate is something like "-0.23442", for a cell where you added -1.
 			random_loc_p.y += float(local_y); //Same for y.
 			float dist = distance(random_loc_p, local_current_pos); //Find the distance between your current position, expressed
 			//in local/neighborhood terms (0.323, 0.889) and the tested cell's point, also 
@@ -109,7 +113,7 @@ void fragment() {
 			//It's only able to do this because winners_podium declared its parameter as "inout". Without that specific
 			//language, it would bug out and you'd never notice. Ooof!
 		}
-	} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A FOURTH DIMENSION
+	} //NO CHANGES NEEDED TO THE BELOW PORTIONS TO ADD A THIRD DIMENSION
 	float result = f0*worley_distances[0] + f1*worley_distances[1] + f2*worley_distances[2] + f3*worley_distances[3] + f4*worley_distances[4];
 	result = abs(result); //Godot absolutely accepts below-zero values for colors, and does weird things with those values. You thus
 	//have to do an absolute-value clean-up on data that goes below zero, which happens a lot in shaders. Where you put abs() can vary depending
@@ -158,13 +162,13 @@ It's worth consulting the helper function, grid_id_x(), to see what kind of data
 	}
 
 The tldr; for describing this pipeline is that the UV, a number between 0 and 1, is:
--normalized to fall between -1 and 1, 
--flipped, and then 
+-remapped to fall between -1 and 1, 
+-flipped along the Y axis, and then 
 -multiplied by a scale, which at the moment, is 3.0. 
 
-If we were actually working in 3D space, like in a raymarcher, we would just pass in the actual Z coordinate. But here, we're inventing one, and that Z coordinate needs to have the same character of the X and Y coordinates. Those coordinates are floats, and they increase by the scale set by local_scale. Godot's built in TIME is already a steadily increasing float, and multiplying it by the local_scale will, I'm hoping, keep its look consistent.
+If we were actually working in 3D space, like in a raymarcher, we would just pass in the actual Z coordinate. But here, we're inventing one, and that Z coordinate needs to have the same character of the X and Y coordinates. Those coordinates are floats, and they increase by the scale set by local_scale. Godot's built in TIME is already a steadily increasing float, and multiplying or dividing it by any number would just speed up or slow down the animation. That said, it's worth thinking about where your Z input comes from, and to what extent it needs (or doesn't need) to have the same character as the inputs for X and Y, as you code this.
 
-For now, I plan on having Z just be 0.5 times local_scale before throwing TIME into the mix.
+For now, I plan on having Z just be 0.5 before throwing TIME into the mix.
 
 ADDING A THIRD DIMENSION PART 2: Get the whole and fractional parts of Z
 
@@ -197,9 +201,9 @@ That's just a simple grab for Z with the same pattern.
 
 ADDING A THIRD DIMENSION PART 3b: The loop finds a random local point using integers
 
-	vec2 random_loc_p = random_local_point(cell_uint_x,cell_uint_y)
+	vec2 random_loc_p = random_local_point(cell_uint_x,cell_uint_y);
 
-This one will actually get a little spicy, because it's a return to bitwise hashing. We'll need a new helper function that accepts three integers instead of two, and returns a vec3 instead of a vec2, or we can cheat it. (I'm planning to cheat it.)
+This one will actually get a little spicy, because it's a return to bitwise hashing. We'll need a new helper function that accepts three integers instead of two, and a random local point function that returns a vec3 instead of a vec2.
 
 ADDING A THIRD DIMENSION PART 3c: Giving the point a neighborhood address instead of a local one
 
@@ -214,7 +218,8 @@ SUMMARY
 
 So we need to:
 -Create a Z 
---Normalize and/or scale Z, if needed
+--Normalize and/or scale Z, if needed 
+	---(Normalizing and scaling wasn't necessary in this case, but I'm still pointing it out as a thing you might need for your own extensions)
 --Separate Z into whole and fractional parts
 
 -Add a loop for Z
@@ -223,7 +228,7 @@ So we need to:
 
 -Experiment with visualizations
 --Animating Z?
---Switching Z with X, or Z with Y, to confirm there is no skewing
+--(Optional, I skipped this) Switching Z with X, or Z with Y, to confirm there is no skewing
 
 THE REFACTOR BEGINS
 
@@ -249,7 +254,7 @@ The local current position line that is currently this:
 
 	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z_source));
 
-At this moment, the shader breaks, because code below relies on that being a vec3.
+At this moment, the shader breaks, because code below anticipates a vec2.
 
 Adding another nested loop within the for loops is a quick way to induce bracket and indent induced insanity. I clicked the first bracket of the for loop, which highlights the closing bracket of the for loop. Then I highlighted from that closing bracket upwards through the first "for" line and hit tab to indent the whole thing. That made it easier to wrap the entire thing in a for-loop for Z:
 
@@ -258,7 +263,7 @@ Adding another nested loop within the for loops is a quick way to induce bracket
 			for (int local_x = -1; local_x<=1; local_x++){ 
 				uint cell_uint_x = uint(int(uv_grid_id_x) + local_x);
 
-The closing bracket that closes the Z loop gets added after the winners_podium(dist, worley_distances); line.
+The closing bracket that closes the Z loop gets added after the closing brackets for the X and Y loops.
 
 Then add this line alongside its compatriots:
 
@@ -297,7 +302,9 @@ The random local point function currently does this:
 	}
 
 
-In short, the function combines the two integers into one integer, hashes that integer, and takes the left half of the hash and divides by 65,536 to find X, and takes the right half of the hash and divides by 65,536 to produce Y. (As a brief reminder of bitwise operations, the >> is a bitshift 16 bits to the right, which nukes all 16 bits to the left, while the & is the AND operator, and doing AND on a 32 bit number where the right 16 bits are all 1's and the left 16 bits are all zeros nukes everything on the left.)
+In short, the function combines the two integers into one integer, hashes that integer, and takes the left half of the hash and divides by 65,536 to find X, and takes the right half of the hash and divides by 65,536 to produce Y. 
+
+As a brief reminder of bitwise operations, the >> is a bitshift 16 bits to the right. That shift nukes all 16 bits on the right. It's like if you had a shelf, and the shelf only stored 32 books, and you pushed a full shelf of books half its length to the right, so that all 16 books on the right fell off into the trash, and you replaced the empty space on the left with zeros. Meanwhile, the & is the AND operator, and doing AND on a 32 bit number where the right 16 bits are all 1's and the left 16 bits are all zeros nukes everything on the left, because AND and 0 is always zero.
 
 The very very first thing to change, and the easiest, is the first line that declares the function. Declare it to return a vec3 instead of a vec2, and give it its third parameter:
 
@@ -345,7 +352,7 @@ The second step of the current random local point function is this line:
 
 That line doesn't need to change. The question is what to do with the rest, which currently splits the hash in two and gets X and Y from each half.
 
-You *could* divide up your resulting hash into three pieces instead of two. It's actually the cheaper approach, but it's harder to code. So for now, we're going to take the expensive route and cheat. The cheating maneuver is to "hash the hash". 
+You *could* divide up your resulting hash into three pieces instead of two. It's the cheaper approach, but it's harder to code. (It also gives less detail, as the previous hash gave 65,536 possible positions, and splitting the hash in three would, surprisingly, reduce each of them to only 1,024 possible positions.) So for now, we're going to take the expensive route and cheat. The cheating maneuver is to "hash the hash". 
 
 That hash we divided in half to obtain X and Y can be reused, like a sourdough bread starter. You just run the entire hash through the Wellons hash a second time. Just before the return line of the existing function, hash the existing hash again:
 
@@ -371,8 +378,8 @@ That was a lot, so here's the fully revised random_local_point function, with co
 		float x_normalized_hash = float(x_uint) / float(65536);
 		float y_normalized_hash = float(y_uint) / float(65536);
 		combined_hash_uint = wellons_integer_hashed(combined_hash_uint); //Hash the hash
-		uint z_uint = combined_hash_uint >> 16u;
-		float z_normalized_hash = float(z_uint) / float (65536);
+		uint z_uint = combined_hash_uint >> 16u; //Extract the left side of the hash to obtain Z.
+		float z_normalized_hash = float(z_uint) / float (65536); //Normalize Z by turning it from a gigantic number to something between 0 and 1
 		//return vec2(x_normalized_hash, y_normalized_hash); //Discard old return
 		return vec3(x_normalized_hash, y_normalized_hash, z_normalized_hash);//Construct vec3 with Z added
 	}
@@ -407,41 +414,43 @@ As an aside to the non-epileptics, if you're coding shaders, do yourself the fav
 
 DEPLOYING time
 
-TIME is a built-in, but you can't write it everywhere. The shader won't compile with TIME as a uniform; uniforms need to be fixed when they first compile.
+TIME is a built-in, but you can't write it just anywhere. The shader won't compile with TIME as a uniform. Claude alleges (and I think he's correct) that uniforms must have a default value that's a constant, though they can change to whatever while the shader runs.
 
 So where do you put TIME in?
 
 Well, there's only two mentions of it in fragment(), so you can replace both mentions, but to avoid risking bugs, I'll do a step of abstraction and add to the top of the fragment shader this creation:
 
-	float animated_z = z_source + TIME;
+	float animated_z = z_source;
+	//animated_z += TIME; //Uncomment this line to turn animation on and off. 
+	//Coding with an animation active will drive you insane.
 
 Then, the two mentions of z_source within fragment() get replaced with animated_z:
 
-	//uint uv_grid_id_z = uint(int(floor(z_source))); //Without animated time. Choose below line or this one.
-	uint uv_grid_id_z = uint(int(floor(animated_z))); //With animated Z. Choose above line or this one.
+	//uint uv_grid_id_z = uint(int(floor(z_source))); //Replace this line with the below...
+	uint uv_grid_id_z = uint(int(floor(animated_z))); //The new line.
 
-...and its compantion fract portion:
+...and its companion fract portion:
 
-	//vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z_source)); //Finds the *local* XY coordinate within the current grid cell
-	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //With animated Z. Choose above line or this one.
+	//vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(z_source)); //Replace this line with the below...
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //The new line.
 
 HAVE SOME FUN WITH IT
 
-Go ahead and launch the game/scene, hit the randomize button a few times, and play with the exponent, to see what effects come out. Though the effects are endless, the first thing you'll probably notice is that it looks water-ish. Claude alleges the below current trends for water, which I've pasted word for word:
+Go ahead and launch the game/scene, hit the randomize button a few times, and play with the exponent, to see what effects come out. Though the effects are endless, the first thing you'll probably notice is that it looks water-ish. Claude alleges the below current trends for water, which I've quoted largely word for word:
 
 	CLAUDE'S ALLEGATIONS ABOUT CURRENT TRENDS IN WATER SHADERS
 
 	Small wind ripples on a surface:
-		Two scrolling normal maps. The same ripple texture slides in two different directions at different speeds, and the two are blended. This is the most common choiin games, and it's cheap.
+		Two scrolling normal maps. The same ripple texture slides in two different directions at different speeds, and the two are blended. This is the most common choice in games, and it's cheap.
 
 	Rolling waves:
 		Gerstner waves in the vertex shader, which move the actual geometry.
 
 	Realistic open ocean:
-		FFT ocean, after Tessendorf's method. It's heavy and usually computed on the GPU ahead of time.
+		FFT ocean, after Tessendorf's method. It's heavy and usually computed on the GPU in a compute shader.
 
 	Raindrop rings:
-		A cell grid with expanding rings. Each cell gets a random centnd a ring grows out from it with TIME.
+		A cell grid with expanding rings. Each cell gets a random center, and a ring grows out from it with TIME.
 
 	Caustics, stylized cartoon water:
 		Animated Worley noise, which is what this chapter builds.  
@@ -450,9 +459,13 @@ Go ahead and launch the game/scene, hit the randomize button a few times, and pl
 
 A FEW NOTES ABOUT EFFICIENCY AND ACTUAL PRACTICE, and TEXTURE DETAIL
 
-You might choose to generate this noise ahead of time and bake it to a texture, rather than calculating it constantly for every pixel of every frame. It can be cheaper, depending on what you're doing. Baked noise has aesthetic and substantive costs. Baked noise can visually repeat or look ugly when zooming in. Baked noise might not be practical if you need to generate an entire planet or universe, for which I believe games usually turn to compute shaders (or the CPU, depending on the noise).
+You might choose to generate this noise ahead of time and bake it to a texture, rather than calculating it constantly for every pixel of every frame. 
 
-Clouds rely on baked noise, sometimes through compute shaders, to avoid setting the GPU on fire. So I'll have to address baked noise in a subsequent chapter in order to make clouds possible.
+Textures cost memory and math costs GPU cycles, so it can depend on which you have more of. 
+
+Baked noise can be impractical for building large scenes (continents, planets, universes), but this can be overcome with compute shaders that functionally bake on the fly. Baked noise can also have aesthetic issues, like repeated patterns or visual artifacts.
+
+Those tradeoffs are outside the scope of this work, but I wanted to highlight their existence to the total beginners who are reading this.
 
 EXTENSIONS 
 
