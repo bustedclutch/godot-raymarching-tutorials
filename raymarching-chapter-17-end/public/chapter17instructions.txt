@@ -433,7 +433,7 @@ ALEX'S VERY LONG ASIDE ABOUT EPILEPSY
 
 	As with all visual accessibility concerns, if you feel spiritually married to your current art style, you can always add an option that does something different on request, like color blindness settings. Resolving the overly-sharp, too contrasted textures in your retro game might be as simple as upscaling the textures and applying a softness filter to produce the subtle blend of a CRT screen. 
 
-	There's publicly available shaders that add a CRT post-processing effect and other classic TV effects, but some of the effects these shaders actually make the epilepsy problem worse--if you choose to use them, think of them as a starting point.
+	There's publicly available shaders that add a CRT post-processing effect and other classic TV effects, but some of the effects these shaders offer actually make the epilepsy problem worse--if you choose to use them, think of them as a starting point.
 
 	I give this long aside because when I see retro-style games, which at indie dev conventions is a lot, maybe half of them have this problem. And when they've fixed it, the game looked better to all audiences, not just the rare epileptics. Maybe, in our own way, we're fatally allergic to artistic mistakes.
 
