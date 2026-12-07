@@ -1,0 +1,38 @@
+GETTING STARTED 
+
+Things are getting a little chaotic, so I'm creating a new folder to add new working files to, public/noise_in_raymarched_space .
+
+That said, I'll still be editing the existing files where they are now, which are:
+
+- public/game_world.gd (the script that ships the camera and marble positions to the shader)
+- public/character_body_3d.gd (the character movement script)
+- public/camera_gel.gdshader (the raymarcher)
+- public/licensed_assets/gdquest_gobot/gobot_skin.tscn (the GDquest character)
+
+And I'll be copying and pasting a lot of code from:
+
+- public/random_worleys/random_worleys.gdshader (the Worley noise shader that we're about to use in raymarched space)
+
+Also, at the end of the chapter, I could re-use the controller that was built in these two files, though I'll probably suggest it as an extension:
+
+- public/random_worleys/random_worleys.tscn (the scene file that has all the UI nodes)
+- public/random_worleys/controller.gd (the code that drives that controller)
+
+INTRODUCTION
+
+I've forgotten about that raymarcher and what it's doing. So, like Chapter 17, I'm going to pop it open, and comment what it's doing in each step, and take notes on what needs to change to pass in the noise. As of now, it's rendering meaningless TV static.
+
+
+
+
+
+
+ROUGH OUTLINE:
+
+Comment everything
+Note changes
+Summarize changes
+Code changes
+Extensions, such as UI
+Error check
+Typo check
