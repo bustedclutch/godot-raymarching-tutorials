@@ -406,29 +406,36 @@ NOW WE'RE DONE?
 
 Well, it's time to test with something that animates. The default in these situations is TIME.
 
-EPILEPSY WARNING
+ALEX'S VERY LONG ASIDE ABOUT EPILEPSY
+	EPILEPSY WARNING
 
-Coding shaders isn't the friendliest hobby for visual epileptics. As soon as you experiment with adding TIME, you can produce rapidly fluctuating chaos. You have a few options. You could make tiny changes, one at a time, to the code itself, to get a sense of things. But for long term success, I recommend coding something that steps through the animation at a frequency that doesn't trigger you. That way, you can still see movement, but instead by stepping through the animation, rather than potentially creating a high frequency strobe light. My chapters about setting shader parameters in Godot should prepare you to write something that suits you; if you choose to do this, let me know and I'll post it. My epilepsy is not of the strobe-light variety, though I find the standard triggers uncomfortable, and how I assume most people perceive nails on a chalkboard. (I am unaffected by nails on a chalkboard, so I can't say I know for sure how that feels to most people.)
+	Coding shaders isn't the friendliest hobby for visual epileptics. As soon as you experiment with adding TIME, you can produce rapidly fluctuating chaos. You have a few options. You could make tiny changes, one at a time, to the code itself, to get a sense of things. But for long term success, I recommend coding something that steps through the animation at a frequency that doesn't trigger you. That way, you can still see movement, but instead by stepping through the animation, rather than potentially creating a high frequency strobe light. My chapters about setting shader parameters in Godot should prepare you to write something that suits you; if you choose to do this, let me know and I'll post it. My epilepsy is not of the strobe-light variety, though I find the standard triggers uncomfortable, and how I assume most people perceive nails on a chalkboard. (I am unaffected by nails on a chalkboard, so I can't say I know for sure how that feels to most people.)
 
-As an aside to the non-epileptics, if you're coding shaders, do yourself the favor and consult the online resources that prescribe limits on what effects can and can't be put into a shader or into video game graphics and videos generally. I promise they won't diminish your creativity--the great majority of triggers are visually distasteful. 
+	As an aside to the non-epileptics, if you're coding shaders, do yourself the favor and consult the online resources that prescribe limits on what effects can and can't be put into a shader or into video game graphics and videos generally. I promise they won't diminish your creativity--the great majority of triggers are visually distasteful. 
 
-In addition to the classic trigger, things that flash more than three times per second, regular high contrast patterns, particularly if they move or flicker, can also be triggers.
+	In addition to the classic trigger, things that flash more than three times per second, regular high contrast patterns, particularly if they move or flicker, can also be triggers.
 
-SLOWING TIME DOWN IS INSUFFICIENT
+	SLOWING TIME DOWN IS INSUFFICIENT
 
-Surprisingly, Claude suggested "TIME * 0.1" as a solution to the photosensitive epilepsy problem when I asked him to review this section. Claude is hilariously and dangerously wrong on this front, as your computer updates at whatever frame rate it can spit out, and if your code is wrong, and TIME produced meaningless noise, then no amount of slow-down/division would stop the shader from strobing wildly different patterns 60 times per second, miles beyond a standard seizure threshold. You specifically need the shader to update at a frequency that is below your own seizure threshold.
+	Surprisingly, Claude suggested "TIME * 0.1" as a solution to the photosensitive epilepsy problem when I asked him to review this section. Claude is hilariously and dangerously wrong on this front, as your computer updates at whatever frame rate it can spit out, and if your code is wrong, and TIME produced meaningless noise, then no amount of slow-down/division would stop the shader from strobing wildly different patterns 60 times per second, miles beyond a standard seizure threshold. You specifically need the shader to update at a frequency that is below your own seizure threshold.
 
-EPILEPSY AND FAITHFULNESS TO GRAPHICS OF THE 8-BIT THROUGH 64-BIT ERAS WHEN MAKING RETRO GAMES
+	One such method would be this line:
 
-I won't name names, but you often see modern games, intending to be retro-style, including famous ones, that have highly repetitive textures over a large part of the screen, and this is particularly noticeable with oceans, or terrain and objects that fill up large portions of the screen. This is one example of several where being 100% faithful to the era produces an unacceptable result. This can be especially noticeable where an indie developer doesn't have the resources to reproduce the cheats of the technical artists of the eighties and nineties. 
+		animated_z += floor(TIME) * 0.05;
 
-Another major disconnect: those games were designed by technical artists whose real medium was a CRT monitor, not a modern computer screen. When you reproduce the art style of a Sega Master System or an N64 based on what you see in an emulated flat panel screen, (the vast majority of online images are from emulators!) you will copy the wrong thing. Textures that once blended in CRT space into an unremarkable pasture of grass, or horizon of ocean, when rendered pixel-for-pixel on a flat panel monitor, can result in overly sharp, overly-contrasted, screen-filling, repetitive patterns. The kind that pose seizure problems, look gross, and don't even give a proper throwback to the old-school video game experience.
+	Here, you're stepping down TIME into discrete second-long chunks, but you're multiplying it by 0.05 to produce very subtle shifts in Z. This kind of code lets you confirm that you have a continuously animating pattern rather than a strobing mess. That said, if seizures are a life and death issue for you, you'd want something safer than this that bars the viewport from updating its shader more than once a second. Claude alleges that you could build a SubViewport that only updates on a once a second Timer node.
 
-As with all visual accessibility concerns, if you feel spiritually married to your current art style, you can always add an option that does something different on request, like color blindness settings. Resolving the overly-sharp textures in your throwback game might be as simple as upscaling the textures and applying a softness filter to produce the subtle blend of a CRT screen. 
+	EPILEPSY AND FAITHFULNESS TO GRAPHICS OF THE 8-BIT THROUGH 64-BIT ERAS WHEN MAKING RETRO GAMES
 
-There's publicly available shaders that add a CRT post-processing effect and other classic TV effects, but some of the effects these shaders offer actually make the epilepsy problem worse.
+	I won't name names, but you often see modern games, intending to be retro-style, including famous ones, that have highly repetitive textures over a large part of the screen, and this is particularly noticeable with oceans, or terrain and objects that fill up large portions of the screen. This is one example of several where being 100% faithful to the era produces an unacceptable result. This can be especially noticeable where an indie developer doesn't have the resources to reproduce the cheats of the technical artists of the eighties and nineties where they intended to obscure the limits of their systems. 
 
-I give this long aside because when I see retro-style games, which at indie dev conventions is a lot, maybe half of them have this problem.
+	Another major disconnect: those games were designed by technical artists whose real medium was a CRT monitor, not a modern computer screen. If you reproduce the art style of a Sega Master System or an N64 based on what you see in an emulated flat panel screen, (the vast majority of online images are from emulators!) you will copy the wrong thing. Textures that once blended in CRT space into an unremarkable pasture of grass, or horizon of ocean, when rendered pixel-for-pixel on a flat panel monitor, can result in overly sharp, overly-contrasted, screen-filling, repetitive patterns. The kind that pose seizure problems, look gross, and don't even give a proper throwback to the old-school video game experience. To answer the question "I don't remember retro video games looking this ugly": They didn't. They often looked gorgeous.
+
+	As with all visual accessibility concerns, if you feel spiritually married to your current art style, you can always add an option that does something different on request, like color blindness settings. Resolving the overly-sharp, too contrasted textures in your retro game might be as simple as upscaling the textures and applying a softness filter to produce the subtle blend of a CRT screen. 
+
+	There's publicly available shaders that add a CRT post-processing effect and other classic TV effects, but some of the effects these shaders actually make the epilepsy problem worse--if you choose to use them, think of them as a starting point.
+
+	I give this long aside because when I see retro-style games, which at indie dev conventions is a lot, maybe half of them have this problem. And when they've fixed it, the game looked better to all audiences, not just the rare epileptics. Maybe, in our own way, we're fatally allergic to artistic mistakes.
 
 DEPLOYING time
 
@@ -494,9 +501,3 @@ COMING IN THE NEXT CHAPTERS
 We began this journey because we needed 3D noise to apply to a raymarched object. We now have that noise, so it shouldn't be too crazy to give the objects in the raymarched scene various Worley textures.
 
 After that, with raymarching warmed back up, the book/journal can start dealing with secondary rays, which will enable shadows, translucency, accumulation, reflection, and refraction. 
-
-
-
-TO DO:
-Typo check
-Error check

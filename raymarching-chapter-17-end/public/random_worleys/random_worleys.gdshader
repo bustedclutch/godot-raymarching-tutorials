@@ -143,7 +143,8 @@ vec3 random_local_point(uint grid_id_x, uint grid_id_y, uint grid_id_z){ //Updat
 
 void fragment() {
 	float animated_z = z_source;
-	//animated_z += TIME; //Uncomment this line to turn animation on and off. Coding with an animation active will drive you insane.
+	//animated_z = animated_z + TIME; //Uncomment this line to turn animation on and off. Coding with an animation active will drive you insane.
+	//animated_z += floor(TIME) * 0.05; //A more epilepsy-safe version of testing TIME animations.
 	vec2 uv = uv_math(UV, scale); //Converts UV built-in input to useful uv's adjusted for scale/monitor
 	vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
 	//uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
