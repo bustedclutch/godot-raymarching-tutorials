@@ -4,14 +4,14 @@ I'm still working within the "random_worleys.gdshader" shader file along with it
 
 INTRODUCTION: THINKING ABOUT DIMENSIONS 
 
-First off, as part of growing up in shader land, I'm going to switch from saying "pseudorandom number that's not truly random because it's a deterministic result of a hash function" to the easier to type "stochastic". I had a genius friend in college, Staci, who started a philosophy degree after retiring from a successful runway model career (at 22!) and she referred to uncommon words meant to blow your own horn as, dismissively, "$11 cocktail party words". (This was back when $11 cocktails were expensive.) So, don't start throwing around the word stochastic, or do I guess, if the cocktails are expensive.
+First off, as part of growing up in shader land, I'm going to switch from saying "pseudorandom number that's not truly random because it's a deterministic result of a hash function" to the easier to type "stochastic". I had a genius friend in college, Staci, who started a philosophy degree after retiring from a successful runway model career (at 22!) and she referred to uncommon words meant to blow your own horn as, dismissively, "$11 cocktail party words". (This was back when $11 cocktails were expensive.) So, don't start throwing around the word stochastic, or do, I guess, if the cocktails are expensive.
 
-Worley noise works by measuring the distance from your current position to all the points in a 9 cell cell neighborhood, and keeping the closest ones--we've chosen to keep the nearest five, and weighted them with coefficients/uniforms known as f0 through f4.
+Worley noise works by measuring the distance from your current position to all the points in a 9 cell neighborhood, and keeping the closest ones--we've chosen to keep the nearest five, and weighted them with coefficients/uniforms known as f0 through f4.
 
-There's a couple of contenders for how you could animate the patterns produced by Worley noise. And by animate, I mean really animate the noise itself, not just have the entire shader slide or spin or expand or shrink. We want the pattern itself to to actively do stuff.
+There's a couple of contenders for how you could animate the patterns produced by Worley noise. And by animate, I mean really animate the noise itself, not just have the entire shader slide or spin or expand or shrink. We want the pattern itself to actively do stuff.
 
 	CONTENDER 1: Directly move the points themselves
-	Although the points are stochastic, we could just slide them around within their cells by manipulating their coordinates before the distance function gets evaluated. Like, "hello, the stochastic function says the point is at (0.3, 0.8), but we're going to add sin(TIME) to that or whatever.
+	Although the points are stochastic, we could just slide them around within their cells by manipulating their coordinates before the distance function gets evaluated. Like, "hello, the stochastic function says the point is at (0.3, 0.8), but we're going to add sin(TIME) to that or whatever."
 
 	CONTENDER 2: Add a third dimension 
 	The noise pattern could go from being a sheet of paper to a thick piece of bread. And each moment in time is a slice of that bread. This gives you a 2D animation from a 3D substrate.
@@ -28,13 +28,13 @@ The destination is raymarching, and raymarching is actively perceived in three d
 
 IS THIS EXPENSIVE?
 
-This will take us from a nine cell neighborhood to a twenty-seven cell neighborhood. Like moving from a tic-tac-toe board to a rubic's cube. Is this expensive? If it's only run once, no. If it's run at every raymarching step, then... yes. But I'll worry about that later.
+This will take us from a nine cell neighborhood to a twenty-seven cell neighborhood. Like moving from a tic-tac-toe board to a Rubik's Cube. Is this expensive? If it's only run once, no. If it's run at every raymarching step, then... yes. But I'll worry about that later.
 
 REFRESHING THE MEMORY
 
 The last couple chapters detoured into creating a save/load interface for the shader.
 
-This chapter is about adding a third dimension to the currently two dimensional Worley shader, but I've forgotten how the shader works since I coded it because I spent all of that time in UI land. And then I took a vacation. One of the things I do to get back into a project I've forgotten and become scared of is to just go through it line by line, adding comments for each what line does, until I feel like I've remembered enough to move forward.
+This chapter is about adding a third dimension to the currently two dimensional Worley shader, but I've forgotten how the shader works since I coded it because I spent all of that time in UI land. And then I took a vacation. One of the things I do to get back into a project I've forgotten and become scared of is to just go through it line by line, adding comments for what each line does, until I feel like I've remembered enough to move forward.
 
 Generally speaking, I start with the fragment() function of the shader when I do this. Reading the helper functions first (the functions used by fragment()) is like reading the footnotes first of a book, so I'll only look into those where needed. The zillions of helper functions are defined before fragment(), because they have to be, but that doesn't mean you should read them first. I say this because I read a lot of advice early on that said one should "learn to read code", but I didn't encounter anyone who said "but skip to the main function that may be at the end of the script and read that first", so I'm telling you now. In gdscript, that would mean reading the _ready() and _process() functions first, regardless of where they appear.
 
@@ -408,9 +408,27 @@ Well, it's time to test with something that animates. The default in these situa
 
 EPILEPSY WARNING
 
-Coding shaders isn't the friendliest hobby for visual epileptics. As soon as you experiment with adding TIME, you can produce rapidly fluctuating chaos. You have a few options; you can make tiny changes, one at a time, to the code itself, to get a sense of things.But for long term success, I would recommend coding something that makes updates at a frequency that doesn't trigger you. That way, you can still see movement, but in slow-motion, rather than turning it into a high frequency strobe light. My chapters about setting shader parameters in Godot should more than prepare you to write something that suits you; if you choose to do this, let me know and I'll post it. (My epilepsy is not of the strobe-light variety.)
+Coding shaders isn't the friendliest hobby for visual epileptics. As soon as you experiment with adding TIME, you can produce rapidly fluctuating chaos. You have a few options. You could make tiny changes, one at a time, to the code itself, to get a sense of things. But for long term success, I recommend coding something that steps through the animation at a frequency that doesn't trigger you. That way, you can still see movement, but instead by stepping through the animation, rather than potentially creating a high frequency strobe light. My chapters about setting shader parameters in Godot should prepare you to write something that suits you; if you choose to do this, let me know and I'll post it. My epilepsy is not of the strobe-light variety, though I find the standard triggers uncomfortable, and how I assume most people perceive nails on a chalkboard. (I am unaffected by nails on a chalkboard, so I can't say I know for sure how that feels to most people.)
 
-As an aside to the non-epileptics, if you're coding shaders, do yourself the favor of consulting the online resources that prescribe limits on what effects can and can't be put into a shader. I promise they won't diminish your creativity--the great majority of triggers are visually distasteful. 
+As an aside to the non-epileptics, if you're coding shaders, do yourself the favor and consult the online resources that prescribe limits on what effects can and can't be put into a shader or into video game graphics and videos generally. I promise they won't diminish your creativity--the great majority of triggers are visually distasteful. 
+
+In addition to the classic trigger, things that flash more than three times per second, regular high contrast patterns, particularly if they move or flicker, can also be triggers.
+
+SLOWING TIME DOWN IS INSUFFICIENT
+
+Surprisingly, Claude suggested "TIME * 0.1" as a solution to the photosensitive epilepsy problem when I asked him to review this section. Claude is hilariously and dangerously wrong on this front, as your computer updates at whatever frame rate it can spit out, and if your code is wrong, and TIME produced meaningless noise, then no amount of slow-down/division would stop the shader from strobing wildly different patterns 60 times per second, miles beyond a standard seizure threshold. You specifically need the shader to update at a frequency that is below your own seizure threshold.
+
+EPILEPSY AND FAITHFULNESS TO GRAPHICS OF THE 8-BIT THROUGH 64-BIT ERAS WHEN MAKING RETRO GAMES
+
+I won't name names, but you often see modern games, intending to be retro-style, including famous ones, that have highly repetitive textures over a large part of the screen, and this is particularly noticeable with oceans, or terrain and objects that fill up large portions of the screen. This is one example of several where being 100% faithful to the era produces an unacceptable result. This can be especially noticeable where an indie developer doesn't have the resources to reproduce the cheats of the technical artists of the eighties and nineties. 
+
+Another major disconnect: those games were designed by technical artists whose real medium was a CRT monitor, not a modern computer screen. When you reproduce the art style of a Sega Master System or an N64 based on what you see in an emulated flat panel screen, (the vast majority of online images are from emulators!) you will copy the wrong thing. Textures that once blended in CRT space into an unremarkable pasture of grass, or horizon of ocean, when rendered pixel-for-pixel on a flat panel monitor, can result in overly sharp, overly-contrasted, screen-filling, repetitive patterns. The kind that pose seizure problems, look gross, and don't even give a proper throwback to the old-school video game experience.
+
+As with all visual accessibility concerns, if you feel spiritually married to your current art style, you can always add an option that does something different on request, like color blindness settings. Resolving the overly-sharp textures in your throwback game might be as simple as upscaling the textures and applying a softness filter to produce the subtle blend of a CRT screen. 
+
+There's publicly available shaders that add a CRT post-processing effect and other classic TV effects, but some of the effects these shaders offer actually make the epilepsy problem worse.
+
+I give this long aside because when I see retro-style games, which at indie dev conventions is a lot, maybe half of them have this problem.
 
 DEPLOYING time
 
@@ -469,7 +487,7 @@ Those tradeoffs are outside the scope of this work, but I wanted to highlight th
 
 EXTENSIONS 
 
-In terms of how to extend this chapter, I would mess around with that Z animation. Maybe add it to the UI, or applying a normalized SIN curve to it. A deliberate shake effect would be interesting.
+In terms of how to extend this chapter, I would mess around with that Z animation. Maybe add it to the UI, or apply a normalized SIN curve to it. A deliberate shake effect would be interesting.
 
 COMING IN THE NEXT CHAPTERS
 
