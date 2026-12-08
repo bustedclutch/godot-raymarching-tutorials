@@ -3,13 +3,13 @@
 [ext_resource type="PackedScene" uid="uid://cy36aygvs66pn" path="res://public/licensed_assets/gdquest_gobot/gobot_skin.tscn" id="1_bcdym"]
 [ext_resource type="Script" uid="uid://ddqo8ywvyuor3" path="res://public/game_world.gd" id="1_jmtf8"]
 [ext_resource type="Script" uid="uid://phfuc13kxbwt" path="res://public/character_body_3d.gd" id="1_r1f5s"]
-[ext_resource type="Shader" uid="uid://cccyj107w2fs0" path="res://public/camera_gel.gdshader" id="3_roiqs"]
+[ext_resource type="Shader" uid="uid://bwst5dfew85r1" path="res://public/noise_in_raymarched_space/camera_gel_with_comments.gdshader" id="3_jmtf8"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_vs8q8"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3048b"]
 render_priority = 0
-shader = ExtResource("3_roiqs")
+shader = ExtResource("3_jmtf8")
 shader_parameter/camera_pos = Vector3(0, 2.5452917, 3.4425278)
 shader_parameter/camera_basis = Basis(1, 0, 0, 0, 0.8040852, 0.59451413, 0, -0.59451413, 0.8040852)
 shader_parameter/marble1_pos = Vector3(0, 0, -2.5320473)
