@@ -209,7 +209,7 @@ Here's the fully-commented raymarching code. The vast majority of the value of t
     }
 
 
-AN ASIDE FROM CLAUDE ABOUT BRANCHING THE ELSE STATEMENT
+A SKIPPABLE ASIDE FROM CLAUDE ABOUT BRANCHING THE ELSE STATEMENT
 
 My current marcher, for simplicity's sake, has combined the three basic outcomes of a basic raymarcher into two. There's the "if" logic that counts a hit. Then there's an "else" that combines a miss that occurred due to either a miss from too-many-steps, or a miss from traveling too far. A tech artist often wants these logic branches to diverge. Here's a quote from Claude that I think words it well enough:
 
@@ -237,7 +237,31 @@ My current marcher, for simplicity's sake, has combined the three basic outcomes
 
 	There's one small catch in your loop. It checks total_distance > MAX_MARCH_DISTANCE before adding the last step, so a ray can pass the limit on its final step without the check catching it. The "else if" after the loop still catches it, because it reads total_distance after that last step was added.
 
-THE NOISE 
+ADDING THE NOISE
+
+This feels like a reasonable opportunity to bring the Worley noise in as an include file, rather than smashing a Worley noise file and a raymarching file into one long text.
+
+This means three major changes:
+
+1. An include statement in the raymarcher shader referencing a Worley noise file 
+2. Have the material line, the one that references material ID 50, call for Worley noise instead of the simple_hash_noise
+3. Refashion the Worley noise shader from the prior chapter so that it instead behaves as a big independent worley_noise() function
+    a. This will mean extracting its logic from the fragment() portion 
+    b. It also means deleting the uv logic so that it receives X and Y as a raw input, similar to how it's currently dealing with Z 
+
+Steps 1 and 2 are trivial. So let's start with step 3.
+
+REFASHIONING THE WORLEY NOISE SHADER AS AN INCLUDE RESOURCE
+
+As a reminder, shaders don't include other shaders--they include a *resource* that is called, unsurprisingly, a ShaderInclude. Right-click the noise_in_raymarched_space folder, search for "shader", click "ShaderInclude", and then hit that Create button. I called mine "worley_noise.gdshaderinc" .
+
+ShaderInclude files are included word for word in whatever file you include them in. Their full text just magically shows up in place of the include line where you refer to them in whatever shader includes them. So, a shader include doesn't need any prefatory information at the top, which is nice for us, because there's already too much to remember in this hobby.
+
+COPY AND PASTE THE ENTIRETY OF THE WORLEY NOISE SHADER FROM BEFORE 
+
+As the header says, copy and paste everything from the random_worleys.gdshader spatial shader from the last chapter.
+
+IMPORTANT STEP: Always, always, always remember to close the files you don't need any longer when copying and pasting like this. It's very easy to accidentally open and modify the wrong file, resulting in either 1. Losing past work or 2. Putting half your changes in one file and half your changes in the other. Here, close the random_worleys.gdshader file in the left subpanel of the shader editor as soon as you've copied what you need from it.
 
 
 
