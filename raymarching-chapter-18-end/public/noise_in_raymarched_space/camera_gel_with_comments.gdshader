@@ -9,10 +9,10 @@ const float SURFACE_EPSILON = 0.001; //Threshold below which the raymarch consid
 
 const vec3 light_direction = vec3(1.0, 1.0, 1.0); //Unintuitive; this is the direction to FACE the sun
 const float camera_focal_length = 1.3032253; //My earlier Chapter 3 provides the proof of focal length
-const vec3 camera_position = vec3(0.0, 0.0, 3.0); //The camera's real world position. Raymarchers and rasterizers can invert these directions, depending
+//const vec3 camera_position = vec3(0.0, 0.0, 3.0); //Replaced with the camera_pos uniform; this is dead code.
 
 //The below uniforms are declared so that Godot's script can push values from its "real world" physics engine.
-uniform vec3 camera_pos; //The camera's position
+uniform vec3 camera_pos; //The camera's position, shipped in from gdscript
 uniform mat3 camera_basis; //A basis is rotation plus scale
 uniform vec3 marble1_pos;
 uniform vec3 marble2_pos;
@@ -28,7 +28,7 @@ uniform vec3 game_floor_color : source_color = vec3(1.0, 0.5, 0.0);
 //The "source_color" type hint gives us a cute color selector in the Godot Inspector panel.
 
 //Quantizing a value, in visual terms, pixellates it. If you want to see it as a graph, check the
-//floor() function in Desmos or Graphtoy. Quantizing has many uses, including anti-aliasing. Will
+//floor() function in Desmos or Graphtoy. Quantizing has many uses, including stabilizing noise. Will
 //it remain useful when deploying genuinely three-dimensional Worley noise?
 vec3 quantized_vec3(vec3 p) {
 	return floor(p*100.0)/100.0;
@@ -36,7 +36,8 @@ vec3 quantized_vec3(vec3 p) {
 
 //This is the TV-static hash noise that's getting the boot.
 //Note that it accepts a vec3 and returns a float. This should make the replacement relatively
-//straightforward, since the Worley noise we coded before anticipates receiving a vec3 input.
+//straightforward, since the Worley noise we coded before receives X, Y, and Z as inputs,
+//making for an easy conversion to accepting a vec3 as a parameter.
 //Will we code it to produce a float output or a vec3 output?
 float simple_hash_noise(vec3 p, float t) {
 	return fract(sin(dot(p+t,vec3(13.74,71.89,31.92)))*1000.0);
@@ -83,7 +84,7 @@ vec2 get_scene_distance(vec3 point) {
 }
 
 //This is the inefficient, six-calculation normal function. As mentioned elsewhere, there's a 
-//four-calculation version (visible in IQ's examples) that looks better and runs faster. 
+//four-calculation version (visible in IQ's examples) that runs faster and can look better. 
 //I've chosen the slow/bad version because you can do this math in two-dimensional space with a
 //pen and paper to understand how it works. 
 vec3 get_surface_normal(vec3 point) {
@@ -140,14 +141,14 @@ void fragment() {
 			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(quantized_vec3(surface_position));
 			//case 50: ALBEDO = diffuse*game_floor_color*worley_noise(surface_position);
 				ALPHA=1.0; break; //Material 50 does a couple of things:
-				//1. It finds the lambertian diffuse value.
+				//1. It multiplies by the lambertian diffuse value.
 				//2. Multiplies by the hash noise.
 					//2a. That hash noise receives a quantized location.
 				//3. There is no 3. That's it. Fun fact: vec3's in shader code can be multiplied by
 				//	 floats or vec3's. vec3 * vec3 does a component-wise multiplication, and not
 				//	 a dot-product. This means our code switch-out will be quite simple, regardless
 				//	 of whether we have the Worley noise function produce a vec3 or a float.
-				//	 As a reminder, technical artist  Freya Holmér established that 
+				//	 As a reminder, technical artist  Freya Holmér described in her online talk how geometric-
 				//	 multiplying vec3's by other vec3's produces a quaternion, which is very 
 				//	 exciting; if you find all of this shader code both A. Fun and 2. Easy, then
 				//	 you might consider what graphical representations could be produced from this.
