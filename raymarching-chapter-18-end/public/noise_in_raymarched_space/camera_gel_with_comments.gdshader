@@ -1,6 +1,8 @@
 shader_type spatial; //Identifies the shader as a 3D shader
 render_mode unshaded; //Prevents Godot from shading the quad itself
 
+#include "res://public/noise_in_raymarched_space/worley_noise.gdshaderinc";
+
 const int MAX_MARCH_STEPS = 64; //Max number of steps for the march before declaring a miss
 const float MAX_MARCH_DISTANCE = 20.0; //Max distance marched rays can travel before declaring a miss
 const float SURFACE_EPSILON = 0.001; //Threshold below which the raymarch considers something a hit

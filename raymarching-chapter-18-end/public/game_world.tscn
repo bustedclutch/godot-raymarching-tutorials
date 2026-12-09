@@ -10,17 +10,6 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_3048b"]
 render_priority = 0
 shader = ExtResource("3_jmtf8")
-shader_parameter/camera_pos = Vector3(0, 2.5452917, 3.4425278)
-shader_parameter/camera_basis = Basis(1, 0, 0, 0, 0.8040852, 0.59451413, 0, -0.59451413, 0.8040852)
-shader_parameter/marble1_pos = Vector3(0, 0, -2.5320473)
-shader_parameter/marble2_pos = Vector3(0.24051082, 0.9780182, -2.5320473)
-shader_parameter/marble3_pos = Vector3(-0.9030925, 0.9780182, -2.5320473)
-shader_parameter/game_floor_pos = Vector3(0.019134521, -1.5156848, -0.00012207031)
-shader_parameter/game_floor_size = Vector3(15.051819, 1, 15.052002)
-shader_parameter/marble1_color = Color(1, 0, 0, 1)
-shader_parameter/marble2_color = Color(0, 1, 0, 1)
-shader_parameter/marble3_color = Color(0, 0, 1, 1)
-shader_parameter/game_floor_color = Color(1, 0.5, 0, 1)
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_5itm1"]
 radius = 0.41064453

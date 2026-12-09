@@ -368,6 +368,78 @@ And finally we can return that value:
 
     return result;
 
+A SHORTER WAY OF DOING THIS: USING ivec
+
+Claude pointed out an alternative construction; I assume he's pulling from what professionals normally do:
+
+	Three spots in worley_noise.gdshaderinc collapse.
+
+	1. Grid IDs
+
+	Before:
+
+		uint uv_grid_id_x = grid_id(point.x);
+		uint uv_grid_id_y = grid_id(point.y);
+		uint uv_grid_id_z = grid_id(point.z);
+
+	After:
+
+		ivec3 cell_id = ivec3(floor(point)); //Global cell number for x, y, and z, kept signed for neighbor math
+
+	The grid_id helper is no longer needed.
+
+	2. Local position
+
+	Before:
+
+		vec3 local_current_pos = vec3(fract(point.x),fract(point.y), fract(point.z));
+
+	After:
+
+		vec3 local_current_pos = fract(point);
+
+	3. Loop body
+
+	Before:
+
+		uint cell_uint_x = uint(int(uv_grid_id_x) + local_x);
+		uint cell_uint_y = uint(int(uv_grid_id_y) + local_y);
+		uint cell_uint_z = uint(int(uv_grid_id_z) + local_z);
+		vec3 random_loc_p = random_local_point(cell_uint_x,cell_uint_y,cell_uint_z);
+		random_loc_p.x += float(local_x);
+		random_loc_p.y += float(local_y);
+		random_loc_p.z += float(local_z);
+
+	After:
+
+		ivec3 neighbor_offset = ivec3(local_x, local_y, local_z); //-1, 0, or 1 on each axis
+		ivec3 test_cell = cell_id + neighbor_offset;
+		vec3 random_loc_p = random_local_point(uint(test_cell.x), uint(test_cell.y), uint(test_cell.z));
+		random_loc_p += vec3(neighbor_offset);
+
+	Ten lines become six. Everything else stays the same.
+
+When you're first starting to learn shaders, reading existing shaders is a nightmare on wheels, because every place you trim a few lines usually means learning a new concept. Professional coders tend to write compact code. So if you're reading professionally-written shaders, you're dipping your face into a Niagara Falls amount of concepts. I only just now felt confident writing clamp() without looking it up. So if you're feeling a bit overwhelmed at the thought of compacting "ten lines into six!" this is me giving you moral permission not to worry about that right now.
+
+BACK TO THE MAIN RAYMARCHER
+
+We need an include line. That starts with #include and then the path in quotes to the shader we were just working on. You can right click the include file and click "copy path" to get the path, without quotes. So just below the render_mode line, write this:
+
+    #include "res://public/noise_in_raymarched_space/worley_noise.gdshaderinc"
+
+DIRECTIVES, SEMICOLONS, AND SO FORTH 
+
+If you were to put a semicolon at the end of the include line, it would say: "Error at line 4: Invalid path."
+
+A more explicit error would instead read, "Oh wow, after learning to put a semicolon after seemingly everything, there's a moment where you don't put a semicolon. Hahahahahaha!"
+
+The compiler features that start with the hash # are called "directives" and they don't end in semicolons. If you want it to make some kind of sense in your brain, I suppose you say that the compiler is replacing that line word for word with whatever is in the include file, and it wouldn't make any sense to shove an extra semicolon at the end of that.
+
+But if you're used to constantly causing bugs by forgetting semicolons, it does feel deeply weird.
+
+
+
+
 ROUGH OUTLINE:
 
 Comment everything - DONE
