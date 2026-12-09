@@ -263,16 +263,116 @@ As the header says, copy and paste everything from the random_worleys.gdshader s
 
 IMPORTANT STEP: Always, always, always remember to close the files you don't need any longer when copying and pasting like this. It's very easy to accidentally open and modify the wrong file, resulting in either 1. Losing past work or 2. Putting half your changes in one file and half your changes in the other. Here, close the random_worleys.gdshader file in the left subpanel of the shader editor as soon as you've copied what you need from it.
 
+REFASHIONING THE SHADER:
 
+I'll be commenting lines out, and they'll appear commented out in my quotes below, to reflect lines that are simply removed. The opening declaration gets cut:
 
+    //shader_type spatial;
+    //render_mode unshaded;
 
+The variable declarations are fine, but beware that they can conflict with the variable names in the main shader. There's various pro programmer habits to prevent names from accidentally colliding--but that's far too into the pro space for me to give any advice on it. I could rename the variables in the include file, so that something like "exponent" becomes "worley_exponent", but I don't feel like worrying about technical debt. 
 
+The various helper functions seem like I can leave undisturbed.
+
+THE FRAGMENT() FUNCTION 
+
+The core comings-and-goings of the original Worley shader lived in the fragment() function.
+
+My instinct is to rename this fragment() function to something like worley_noise(). That function could receive an X, Y, and Z value as arguments. I could then delete the UV math that we don't need. Finally, I can just adjust all the existing references to X/Y/Z to use the values that were passed into the function as an argument.
+
+What should the output be? And should that output be sanitized in any way? We usually expect our noise functions to produce values between 0 and 1. As I've mentioned elsewhere, Godot doesn't clamp color outputs to fall between 0 and 1--so you have to clamp them *at some point* in the process. Raymarching also uses the noise result for any number of tasks, such as calculating shadows/accumulation/refraction. There's multiple options for normalizing values to fall between 0 and 1, so although I'll brute force it with a clamp(), there are more aesthetically pleasing ways that I'll direct you to in the extensions portion of this chapter. (My current abs() line could be improved for the same reason.)
+
+REDEFINING THE FRAGMENT() FUNCTION
+
+The redefinition of fragment() is unremarkable:
+
+    //void fragment() {
+    float worley_noise(vec3 point) {
+
+Although it's possible to instead write this:
+
+        float worley_noise(float x, float y, float z) { //Don't actually write this
+
+It's tedious for several reasons. It's long, prevents you from swizzling, and requires recasting which is annoying.
+
+The next part of the worley_noise function does some UV math we no longer care about, and uses a grid_id_x() function that has far outlived its purpose. You have two options for this. You can continue to use a helper function that gets a grid ID for any value, which would look like this:
+
+    uint grid_id(float single_component_of_vector){
+        float component_floor = floor(single_component_of_vector);
+        return uint(int(component_floor));
+    }
+
+Alternatively, you could write it as a one-liner, which for Z would look like this:
+
+    uint grid_id_z = uint(int(floor(point.z)));
+
+When I was in high school calculus, I ended the year with a perfect 100% grade after never getting a single question wrong on any exam, which was due to one main reason:
+    1. I used different colored pens for every level of parentheses
+    
+So imagine me, a high school senior, constantly switching pen colors, turning in rainbow-brite calculus tests. No one argued with the results!
+
+I'll be using the helper function.
+
+All of the below code goes away, so delete it or comment it out:
+
+	float animated_z = z_source;
+	//animated_z = animated_z + TIME; //Uncomment this line to turn animation on and off. Coding with an animation active will drive you insane.
+	//animated_z += floor(TIME) * 0.05; //A more epilepsy-safe version of testing TIME animations.
+	vec2 uv = uv_math(UV, scale); //Converts UV built-in input to useful uv's adjusted for scale/monitor
+	vec3 col = vec3(0.); //Declares a color vector3 and zeros it out
+	//uv = uv + 0.3 * sin(uv.yx * 2.0 + TIME); //Domain warping example, turn on to try domain warping
+
+Immediately following that are the grid_id declarations for X, Y, and Z. They currently look like this:
+
+	uint uv_grid_id_x = grid_id_x(uv); //Helper finds the *global* X cell number using uv
+	uint uv_grid_id_y = grid_id_y(uv); //Helper finds the *global* Y cell number using uv
+	uint uv_grid_id_z = uint(int(floor(animated_z)));
+
+Remodel them to look like this:
+
+	uint uv_grid_id_x = grid_id(point.x); //Helper finds the *global* X cell number
+	uint uv_grid_id_y = grid_id(point.y); //Helper finds the *global* Y cell number
+	uint uv_grid_id_z = grid_id(point.z); //Helper finds the *global* Z cell number
+
+We have one truly broken line left:
+
+	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //Finds the *local* XYZ coordinate within the current grid cell
+
+The references just need to match the function's arguments instead:
+
+    vec3 local_current_pos = vec3(fract(point.x),fract(point.y), fract(point.z)); //Finds the *local* XYZ coordinate within the current grid cell
+
+CLEANING UP THE END OF THE FUNCTION
+
+All the Worley math is now largely working. We can get rid of the if(normalized_bool) logic, because it was only being used for visualizing the function in 2D space. So comment out this portion as shown:
+
+    //if (normalized_bool){ //This was a normalization we did to make seeing the effects of random noise generation easier in the interface.
+		//result = result / (UV.x*normalize_factor);
+	//}
+
+We also no longer need to color/alpha/albedo bits, since this is no longer a fragment() shader. We just want the "result" it's calculating now. So comment this out as well:
+
+	//col = vec3(result);
+	//
+	//col = col + grid_line(uv, scale); //Add the grid lines.
+	//ALBEDO = col; ALPHA = 1.0; //Godot specific. Remember when writing in other languages, you often put the final result in a vec4, where the
+	////first three floats are for rgb, and the fourth is for alpha.
+
+SANITIZING THE OUTPUT, THE BLUNT APPROACH
+
+Before we return "result" as a float and call it a day, we should clean it up a bit. A brute force version would be this:
+
+    result = clamp(result, 0.0, 1.0);
+
+And finally we can return that value:
+
+    return result;
 
 ROUGH OUTLINE:
 
-Comment everything
-Note changes
-Summarize changes
+Comment everything - DONE
+Note changes - DONE
+Summarize changes - DONE
 Code changes
 Extensions, such as UI
 Error check
