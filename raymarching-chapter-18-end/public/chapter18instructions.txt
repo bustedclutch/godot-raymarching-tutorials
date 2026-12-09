@@ -2,12 +2,17 @@ GETTING STARTED
 
 Things are getting a little chaotic, so I'm creating a new folder to add new working files to, public/noise_in_raymarched_space .
 
-That said, I'll still be editing the existing files where they are now, which are:
+We'll go back to working in game_world.tscn as the working scene--if you want that to run as the default scene for when you hit F5 or push the "Run Project" button instead of the "Run Current Scene" button (F6), then update the default project scene in project settings.
+
+Files that get changed in this chapter:
+
+- public/game_world.tscn (the working scene, whose RaymarchingGel quad uses a revised shader)
+
+Files that remain unchanged but remain in use for this chapter include:
 
 - public/game_world.gd (the script that ships the camera and marble positions to the shader)
 - public/character_body_3d.gd (the character movement script)
-- public/camera_gel.gdshader (the raymarcher)
-- public/licensed_assets/gdquest_gobot/gobot_skin.tscn (the GDquest character)
+- public/licensed_assets/gdquest_gobot/gobot_skin.tscn (the GDQuest Gobot character, though he's usually invisible because of the raymarching camera gel between him and the camera)
 
 And I'll be copying and pasting a lot of code from:
 
@@ -34,7 +39,7 @@ Assuming your screen looks like mine, you see the raymarched quad sitting betwee
 
 REVIEWING THE RAYMARCHER 
 
-I've created a file in the noise_in_raymarched_space folder called camera_gel_without_comments.gdshader if you want to assign the quad that shader, and give it your own commentary. The commentary I chose will be in the camera_gel_with_comments.gdshader file, and later, I'll copy it once more so that there's a camera_gel_with_worley_noise to actually code the chapter.
+I've created a file in the noise_in_raymarched_space folder called camera_gel_without_comments.gdshader if you want to practice giving it your own commentary. If you've forgotten how the raymarcher works, it's worth trying before looking at my commentary. The commentary I chose will be in the camera_gel_with_comments.gdshader file.
 
 THE SHADER WITH COMMENTARY 
 
@@ -49,10 +54,10 @@ Here's the fully-commented raymarching code. The vast majority of the value of t
 
     const vec3 light_direction = vec3(1.0, 1.0, 1.0); //Unintuitive; this is the direction to FACE the sun
     const float camera_focal_length = 1.3032253; //My earlier Chapter 3 provides the proof of focal length
-    const vec3 camera_position = vec3(0.0, 0.0, 3.0); //The camera's real world position. Raymarchers and rasterizers can invert these directions, depending
+    //const vec3 camera_position = vec3(0.0, 0.0, 3.0); //Replaced with the camera_pos uniform; this is dead code.
 
     //The below uniforms are declared so that Godot's script can push values from its "real world" physics engine.
-    uniform vec3 camera_pos; //The camera's position
+    uniform vec3 camera_pos; //The camera's position, shipped in from gdscript
     uniform mat3 camera_basis; //A basis is rotation plus scale
     uniform vec3 marble1_pos;
     uniform vec3 marble2_pos;
@@ -68,7 +73,7 @@ Here's the fully-commented raymarching code. The vast majority of the value of t
     //The "source_color" type hint gives us a cute color selector in the Godot Inspector panel.
 
     //Quantizing a value, in visual terms, pixellates it. If you want to see it as a graph, check the
-    //floor() function in Desmos or Graphtoy. Quantizing has many uses, including anti-aliasing. Will
+    //floor() function in Desmos or Graphtoy. Quantizing has many uses, including stabilizing noise. Will
     //it remain useful when deploying genuinely three-dimensional Worley noise?
     vec3 quantized_vec3(vec3 p) {
         return floor(p*100.0)/100.0;
@@ -76,7 +81,8 @@ Here's the fully-commented raymarching code. The vast majority of the value of t
 
     //This is the TV-static hash noise that's getting the boot.
     //Note that it accepts a vec3 and returns a float. This should make the replacement relatively
-    //straightforward, since the Worley noise we coded before anticipates receiving a vec3 input.
+    //straightforward, since the Worley noise we coded before receives X, Y, and Z as inputs,
+    //making for an easy conversion to accepting a vec3 as a parameter.
     //Will we code it to produce a float output or a vec3 output?
     float simple_hash_noise(vec3 p, float t) {
         return fract(sin(dot(p+t,vec3(13.74,71.89,31.92)))*1000.0);
@@ -123,7 +129,7 @@ Here's the fully-commented raymarching code. The vast majority of the value of t
     }
 
     //This is the inefficient, six-calculation normal function. As mentioned elsewhere, there's a 
-    //four-calculation version (visible in IQ's examples) that looks better and runs faster. 
+    //four-calculation version (visible in IQ's examples) that runs faster and can look better. 
     //I've chosen the slow/bad version because you can do this math in two-dimensional space with a
     //pen and paper to understand how it works. 
     vec3 get_surface_normal(vec3 point) {
@@ -178,14 +184,14 @@ Here's the fully-commented raymarching code. The vast majority of the value of t
                 case 3: ALBEDO = diffuse*marble3_color; ALPHA=1.0; break;
                 case 50: ALBEDO = diffuse*game_floor_color*simple_hash_noise(quantized_vec3(surface_position), 1.0);
                     ALPHA=1.0; break; //Material 50 does a couple of things:
-                    //1. It finds the lambertian diffuse value.
+                    //1. It multiplies by the lambertian diffuse value.
                     //2. Multiplies by the hash noise.
                         //2a. That hash noise receives a quantized location.
                     //3. There is no 3. That's it. Fun fact: vec3's in shader code can be multiplied by
                     //	 floats or vec3's. vec3 * vec3 does a component-wise multiplication, and not
                     //	 a dot-product. This means our code switch-out will be quite simple, regardless
                     //	 of whether we have the Worley noise function produce a vec3 or a float.
-                    //	 As a reminder, technical artist  Freya Holmér established that 
+                    //	 As a reminder, technical artist  Freya Holmér described in her online talk how geometric-
                     //	 multiplying vec3's by other vec3's produces a quaternion, which is very 
                     //	 exciting; if you find all of this shader code both A. Fun and 2. Easy, then
                     //	 you might consider what graphical representations could be produced from this.
@@ -253,7 +259,7 @@ Steps 1 and 2 are trivial. So let's start with step 3.
 
 REFASHIONING THE WORLEY NOISE SHADER AS AN INCLUDE RESOURCE
 
-As a reminder, shaders don't include other shaders--they include a *resource* that is called, unsurprisingly, a ShaderInclude. Right-click the noise_in_raymarched_space folder, search for "shader", click "ShaderInclude", and then hit that Create button. I called mine "worley_noise.gdshaderinc" .
+As a reminder, shaders don't include other shaders--they include a *resource* that is called, unsurprisingly, a ShaderInclude. Right-click the noise_in_raymarched_space folder, click "create new", click "resource", search for "shader", click "ShaderInclude", and then hit that Create button. I called mine "worley_noise.gdshaderinc" .
 
 ShaderInclude files are included word for word in whatever file you include them in. Their full text just magically shows up in place of the include line where you refer to them in whatever shader includes them. So, a shader include doesn't need any prefatory information at the top, which is nice for us, because there's already too much to remember in this hobby.
 
@@ -293,7 +299,7 @@ Although it's possible to instead write this:
 
         float worley_noise(float x, float y, float z) { //Don't actually write this
 
-It's tedious for several reasons. It's long, prevents you from swizzling, and requires recasting which is annoying.
+It's tedious for several reasons. It's long, prevents you from swizzling, and adds work to an otherwise simple refactor.
 
 The next part of the worley_noise function does some UV math we no longer care about, and uses a grid_id_x() function that has far outlived its purpose. You have two options for this. You can continue to use a helper function that gets a grid ID for any value, which would look like this:
 
@@ -334,7 +340,7 @@ Remodel them to look like this:
 	uint uv_grid_id_y = grid_id(point.y); //Helper finds the *global* Y cell number
 	uint uv_grid_id_z = grid_id(point.z); //Helper finds the *global* Z cell number
 
-We have one truly broken line left:
+We have an obviously broken line highlighted in red, preventing compilation:
 
 	vec3 local_current_pos = vec3(fract(uv.x),fract(uv.y), fract(animated_z)); //Finds the *local* XYZ coordinate within the current grid cell
 
@@ -343,6 +349,8 @@ The references just need to match the function's arguments instead:
     vec3 local_current_pos = vec3(fract(point.x),fract(point.y), fract(point.z)); //Finds the *local* XYZ coordinate within the current grid cell
 
 CLEANING UP THE END OF THE FUNCTION
+
+There's still work to do to convert this from a fragment() function into a more generic worley_noise() function.
 
 All the Worley math is now largely working. We can get rid of the if(normalized_bool) logic, because it was only being used for visualizing the function in 2D space. So comment out this portion as shown:
 
@@ -417,9 +425,10 @@ Claude pointed out an alternative construction; I assume he's pulling from what 
 		vec3 random_loc_p = random_local_point(uint(test_cell.x), uint(test_cell.y), uint(test_cell.z));
 		random_loc_p += vec3(neighbor_offset);
 
-	Ten lines become six. Everything else stays the same.
+	Elevent lines become six. Everything else stays the same.
 
-When you're first starting to learn shaders, reading existing shaders is a nightmare on wheels, because every place you trim a few lines usually means learning a new concept. Professional coders tend to write compact code. So if you're reading professionally-written shaders, you're dipping your face into a Niagara Falls amount of concepts. I only just now felt confident writing clamp() without looking it up. So if you're feeling a bit overwhelmed at the thought of compacting "ten lines into six!" this is me giving you moral permission not to worry about that right now.
+
+When you're first starting to learn shaders, reading existing shaders is a nightmare on wheels, because every place you trim a few lines usually means learning a new concept. Professional coders tend to write compact code. So if you're reading professionally-written shaders, you're dipping your face into a Niagara Falls amount of concepts. I only just now felt confident writing clamp() without looking it up. So if you're feeling a bit overwhelmed at the thought of compacting "eleven lines into six!" this is me giving you moral permission not to worry about that right now.
 
 BACK TO THE MAIN RAYMARCHER
 
@@ -433,9 +442,127 @@ If you were to put a semicolon at the end of the include line, it would say: "Er
 
 A more explicit error would instead read, "Oh wow, after learning to put a semicolon after seemingly everything, there's a moment where you don't put a semicolon. Hahahahahaha!"
 
-The compiler features that start with the hash # are called "directives" and they don't end in semicolons. If you want it to make some kind of sense in your brain, I suppose you say that the compiler is replacing that line word for word with whatever is in the include file, and it wouldn't make any sense to shove an extra semicolon at the end of that.
+Code that instructs the compiler to specifically do something, and which noticeably start with a hash #, are called "directives". They don't end in semicolons. If you want it to make some kind of sense in your brain, I suppose you say that the compiler is replacing that line word for word with whatever is in the include file, and it wouldn't make any sense to shove an extra semicolon at the end of that.
+
+Claude, firing from the popcorn gallery, points out that directives specifically instruct the preprocessor and not the compiler. In case that distinction matters to you.
 
 But if you're used to constantly causing bugs by forgetting semicolons, it does feel deeply weird.
+
+REPLACING THE NOISE WITH NEW NOISE 
+
+In theory, changing the line of code below should produce a Worley texture instead:
+
+    case 50: ALBEDO = diffuse*game_floor_color*simple_hash_noise(quantized_vec3(surface_position), 1.0);
+
+Right now, the simple hash noise does the below:
+
+    float simple_hash_noise(vec3 p, float t) {
+        return fract(sin(dot(p+t,vec3(13.74,71.89,31.92)))*1000.0);
+    }
+
+The parameter/argument "t" is the seed of the hash function, which is the only parameter you have to control the look of the noise besides rewriting the function itself. The Worley function obtains its look by altering the several variables we exposed in the UI in earlier chapters: f0 through f4, and exponent. One experiment for the refactor: should we quantize it or not? Let's try both and see what happens. Here's Worley noise, with the quantizing part left in:
+
+    case 50: ALBEDO = diffuse*game_floor_color*worley_noise(quantized_vec3(surface_position));
+
+And here it is with quantizing left out:
+
+    case 50: ALBEDO = diffuse*game_floor_color*worley_noise(surface_position);
+
+As you can see, we don't need quantizing anymore, or at least, not in this way, and not for Worley noise. An ever-so-slight change to the input of a hash function produces a wildly different result--not so with Worley noise. That's one of the main reasons behind using a coherent noise like Worley noise.
+
+COHERENT AND PARAMETRIC NOISE 
+
+"Coherent noise" refers to noise where minor differences in input lead to minor differences in output. 
+Synonyms include:
+-"smooth noise",
+-"continuous noise", 
+-"band-limited noise", and 
+-"spatially correlated noise".
+Note that the word "synonym", in English, doesn't mean a word with an identical meaning, just a similar and sometimes interchangeable one. Some writers will use these terms to distinguish different mathematical concepts, and others will use them interchangeably. 
+
+"Incoherent noise" is of course the opposite of coherent noise. It's sometimes called "hash noise", "white noise", "TV static", or "snow", though as with all synonyms, these can refer to more specific things.
+
+The hash noise to Worley noise conversion switched our shader from incoherent noise to coherent noise, which is why we no longer need quantizing to avoid chaos. This matters a lot in graphics, and especially raymarching. As a reminmder, rays register as landing in ever-so-slightly different places all the time as the camera moves, even though from a human perspective, the ray is landing in the same place. A march that took 11 steps instead of 12 might be 0.003 units off, and we want that to look the same each frame.  Coherent noise does this.
+
+"Parametric noise" refers to noise whose look can be tuned by parameters. A subset of this is "art-directable" noise, which is when the parameters can be understood by normal humans. An art directable water shader would have a knob like "wave height" or "wave speed", rather than an inscrutable coefficient like "f0".
+Synonyms include:
+-parameterized noise,
+-tunable noise,
+-configurable noise,
+-controllable noise.
+
+A FEW OTHER NOISE TERMS AND DEFINITIONS, WHILE WE'RE HERE 
+
+"Seeded noise" refers to noise that takes a seed, though I more often see this referenced in procedural terrain and map generation than I do in shaders manuals.
+
+"Deterministic noise" and "reproducible noise" refer to noise that can always produce the same result with the same input, and people writing about this in practice virtually always mean the same output ***on different machines***. We put a lot of effort into making our noise deterministic by using bitwise hashing rather than unpredictable floating point operations. For the purposes of a shader, that wasn't super neccesary--you don't need a shader on one computer to look identical on another. But because procedural terrain generation is important, and because you may need your shader to match your procedurally generated terrain, I included it. 
+
+A LESSON FROM LAW SCHOOL 
+
+When I first started law school, one of the pieces of advice I got was that every time I encountered a word I didn't definitely know the definition of, to look it up and write it down. 
+
+I don't think you can actually do this when learning programming without going crazy--you'll never finish a tutorial if you interrupt yourself constantly. Try alternating approaches--some days, look up the meaning of every single word. Other days, try to just get the tutorial finished with the minimum possible deviations. Knowing ahead of time whether today is a "look up everything day" or a "just get it done" day does two important things: 1. It eliminates the cognitive fatigue that comes just from deciding whether something is important enough to look up, and 2. Trains you to think as both an academic and as a game-jam-proficient speed-developer. In my opinion you need to have both mindsets at your disposal to avoid a crash and burn.
+
+REVEL IN THE SUCCESS
+
+Pulling in Worley noise was not very difficult. 
+
+USING THE INSPECTOR AND CLEANING UP VESTIGIAL VARIABLES
+
+All the Worley uniforms already show up in the Inspector panel for you to go nuts with. As always, remember that once you start making adjustments here, adjustments you make in the shader code to that particular variable will be completely ignored. You can bring back that code-reality connection by hitting the circular-arrow button that appears next to any Godot box in Godot that returns something to a default value.
+
+The Worley noise no longer uses scale, z_source, normalize_factor, and normalized_bool. The scale variable is the most obviously useful of the set, and you might want to try reincorporating it into the shader. You might also comment them out for now, since they're not doing anything. I've commented them out:
+
+    //uniform float scale = 3.0;
+    const float MAX_DISTANCE = 10.0;
+    uniform float f0 = -1.;
+    uniform float f1 = 1.;
+    uniform float f2 = 0.;
+    uniform float f3 = 0.;
+    uniform float f4 = 0.;
+    uniform float exponent = 1.;
+    //uniform float normalize_factor = 1.;
+    //uniform bool normalized_bool = false;
+    //uniform float z_source = 0.5;
+
+
+EXTENSIONS
+
+You have a couple different extensions.
+
+EXTENSION 0: RE-INCORPORATE SCALE
+
+How would you bring scale back? It does seem like the most obviously useful of the variables that got tossed.
+
+EXTENSION 1: RE-INCORPORATE THE CONTROLLER UI 
+
+There's actually nothing stopping you from bringing the UI in from the prior chapters, in case you wanted to try it here. Do this if you want more practice with the UI, controller nodes, updating how gdscript ships shader parameters, and so forth.
+
+EXTENSION 2: BETTER CLAMPING
+
+A simple clamp that just does this:
+
+    clamp(x, 0.0, 1.0);
+
+Produces a harsh stop at 0 and 1 for values that go over and under. You could soften those stops with an S curve. What built-in functions would do this for you? How would you write a function that did it by experimenting with equations on Desmos or Graphtoy?
+
+EXTENSION 3: SHORTENING THE SHADER
+
+Without looking at the examples above, can you shorten the code so that it uses ivec3 instead of immediately breaking the vec3 up into separate uints?
+
+EXTENSION 4: GUESSING AT AMBIENT LIGHTING
+
+Right now, the box the player walks on has five visible faces--the top face you actually walk on, and the four side faces. The two faces in shadow are completely black. (You need to play the scene and walk around to view them.) What options are available to you for giving them a soft amount of light regardless?
+
+COMING IN THE NEXT CHAPTER 
+
+Shadows!
+
+
+
+
+
+
 
 
 

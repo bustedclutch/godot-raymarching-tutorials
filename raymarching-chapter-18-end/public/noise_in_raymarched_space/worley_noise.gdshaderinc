@@ -1,7 +1,7 @@
 //shader_type spatial;
 //render_mode unshaded;
 
-uniform float scale = 3.0;
+//uniform float scale = 3.0;
 const float MAX_DISTANCE = 10.0;
 uniform float f0 = -1.;
 uniform float f1 = 1.;
@@ -9,9 +9,9 @@ uniform float f2 = 0.;
 uniform float f3 = 0.;
 uniform float f4 = 0.;
 uniform float exponent = 1.;
-uniform float normalize_factor = 1.;
-uniform bool normalized_bool = false;
-uniform float z_source = 0.5;
+//uniform float normalize_factor = 1.;
+//uniform bool normalized_bool = false;
+//uniform float z_source = 0.5;
 
 void winners_podium(float input_distance, inout float distance_array[5]){
 	if (input_distance < distance_array[0]){

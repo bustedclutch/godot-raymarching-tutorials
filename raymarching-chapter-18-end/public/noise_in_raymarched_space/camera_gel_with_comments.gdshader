@@ -1,7 +1,7 @@
 shader_type spatial; //Identifies the shader as a 3D shader
 render_mode unshaded; //Prevents Godot from shading the quad itself
 
-#include "res://public/noise_in_raymarched_space/worley_noise.gdshaderinc";
+#include "res://public/noise_in_raymarched_space/worley_noise.gdshaderinc"
 
 const int MAX_MARCH_STEPS = 64; //Max number of steps for the march before declaring a miss
 const float MAX_MARCH_DISTANCE = 20.0; //Max distance marched rays can travel before declaring a miss
@@ -136,7 +136,9 @@ void fragment() {
 			case 1: ALBEDO = diffuse*marble1_color; ALPHA=1.0; break;
 			case 2: ALBEDO = diffuse*marble2_color; ALPHA=1.0; break;
 			case 3: ALBEDO = diffuse*marble3_color; ALPHA=1.0; break;
-			case 50: ALBEDO = diffuse*game_floor_color*simple_hash_noise(quantized_vec3(surface_position), 1.0);
+			//case 50: ALBEDO = diffuse*game_floor_color*simple_hash_noise(quantized_vec3(surface_position), 1.0);
+			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(quantized_vec3(surface_position));
+			//case 50: ALBEDO = diffuse*game_floor_color*worley_noise(surface_position);
 				ALPHA=1.0; break; //Material 50 does a couple of things:
 				//1. It finds the lambertian diffuse value.
 				//2. Multiplies by the hash noise.
