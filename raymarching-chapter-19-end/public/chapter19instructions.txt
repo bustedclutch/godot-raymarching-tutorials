@@ -1,0 +1,27 @@
+GETTING STARTED
+
+If you haven't already, go ahead and make game_world.tscn your default scene.
+
+Go to "Project" in the main menu, "Project Settings", and type "main scene" into search. This will pull you into the left panel subheading of "Application" and then "Run". Update the main scene there.
+
+Create a new "shadows_in_raymarched_space" folder and copy the current raymarching gel shader into it by right clicking the file and clicking "Move/Duplicate To..." and choosing to copy the file.
+
+Update the quad to refer to that version of the shader instead. 
+
+I'm deleting all the my comments from the shader, because I want to add comments specific to this chapter only about shaders, but if you still find raymarching confusing you might prefer to leave yours in.
+
+WHAT IS A RAYMARCHED SHADOW?
+
+You might have heard before that shadows are expensive. Once a ray hits a surface, adding a shadow means an additional raymarch for that pixel. This second ray can be called a "secondary ray", "child ray", and "spawned ray". 
+
+Synonyms for the primary ray include "camera ray", and "view ray". Claude mentions "eye ray" though I haven't encountered this phrasing before.
+
+SECONDARY RAYS AND THEIR NAMES
+
+Some writers just name the secondary ray based on what it's doing:
+-Bounce ray for a reflection
+-Shadow ray for a shadow
+-Reflection ray
+-Refraction ray
+-Light march or shadow march, for a ray that steps through a volume and accumulates light/density/shadow/etc.
+
