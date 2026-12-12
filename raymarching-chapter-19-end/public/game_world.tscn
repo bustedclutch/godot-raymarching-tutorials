@@ -16,6 +16,7 @@ shader_parameter/f2 = 0.0
 shader_parameter/f3 = 0.0
 shader_parameter/f4 = 0.0
 shader_parameter/exponent = 1.0
+shader_parameter/epsilon_shift_multiplier = 10.0
 shader_parameter/camera_pos = Vector3(0, 2.5452917, 3.4425278)
 shader_parameter/camera_basis = Basis(1, 0, 0, 0, 0.8040852, 0.59451413, 0, -0.59451413, 0.8040852)
 shader_parameter/marble1_pos = Vector3(0, 0, -2.5320473)

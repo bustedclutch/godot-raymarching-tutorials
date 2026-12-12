@@ -9,6 +9,8 @@ const float SURFACE_EPSILON = 0.001;
 const int MAX_SHADOW_STEPS = 32; //Add max march steps for shadows
 const float MAX_SHADOW_DISTANCE = 10.0; //Add max march distance for shadows
 
+uniform float epsilon_shift_multiplier = 10.0;
+
 const vec3 light_direction = vec3(1.0, 1.0, 1.0);
 const float camera_focal_length = 1.3032253;
 
@@ -72,10 +74,30 @@ vec3 get_surface_normal(vec3 point) {
 	//vec3 shadow_ray_origin =
 	//vec3 shadow_ray_direction =
 	//float shadow_distance =
-	//for (int step = 1; step < MAX_SHADOW_STEPS; step++){
+	//for (int step = 0; step < MAX_SHADOW_STEPS; step++){
 		//
 	//}
 //}
+
+float shadow_march(vec3 hit_location, vec3 hit_normal){
+	vec3 shadow_ray_origin = hit_location + (hit_normal * (SURFACE_EPSILON * epsilon_shift_multiplier));
+	vec3 shadow_ray_direction = normalize(light_direction);
+	float shadow_distance = 0.0;
+	for (int step = 0; step < MAX_SHADOW_STEPS; step++){
+		vec3 current_position = shadow_ray_origin + shadow_ray_direction * shadow_distance;
+		float safe_distance_to_march = get_scene_distance(current_position).x;
+		if (safe_distance_to_march < SURFACE_EPSILON){
+			return 0.0;
+		}
+		else{
+			shadow_distance += safe_distance_to_march;
+		}
+		if (shadow_distance > MAX_SHADOW_DISTANCE){
+			return 1.0;
+		}
+	}
+	return 1.0;
+}
 
 void fragment() {
 	vec2 screen_uv = UV * 2.0 - vec2(1.0);
@@ -101,6 +123,8 @@ void fragment() {
 		vec3 surface_position = ray_origin + ray_direction * total_distance;
 		vec3 surface_normal = get_surface_normal(surface_position);
 		float diffuse = clamp(dot(normalize(surface_normal), normalize(light_direction)), 0.0, 1.0);
+		float shadow = shadow_march(surface_position, surface_normal); // Declare shadow amount
+		diffuse *= shadow; //Adjust diffuse light amount by shadow
 
 		switch (int(distance_to_surface.y)) {
 			case 1: ALBEDO = diffuse*marble1_color; ALPHA=1.0; break;
