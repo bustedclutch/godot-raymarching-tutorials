@@ -123,6 +123,7 @@ void fragment() {
 		vec3 surface_position = ray_origin + ray_direction * total_distance;
 		vec3 surface_normal = get_surface_normal(surface_position);
 		float diffuse = clamp(dot(normalize(surface_normal), normalize(light_direction)), 0.0, 1.0);
+		//Just the two below lines are all that's needed to pull in the shadow march.
 		float shadow = shadow_march(surface_position, surface_normal); // Declare shadow amount
 		diffuse *= shadow; //Adjust diffuse light amount by shadow
 
@@ -130,7 +131,7 @@ void fragment() {
 			case 1: ALBEDO = diffuse*marble1_color; ALPHA=1.0; break;
 			case 2: ALBEDO = diffuse*marble2_color; ALPHA=1.0; break;
 			case 3: ALBEDO = diffuse*marble3_color; ALPHA=1.0; break;
-			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(quantized_vec3(surface_position));
+			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(surface_position);
 				ALPHA=1.0; break;
 			default: ALBEDO = vec3(diffuse); ALPHA=1.0; break;
 		}

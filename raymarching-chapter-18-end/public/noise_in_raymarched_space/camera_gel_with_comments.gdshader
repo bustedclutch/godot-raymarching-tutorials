@@ -138,12 +138,12 @@ void fragment() {
 			case 2: ALBEDO = diffuse*marble2_color; ALPHA=1.0; break;
 			case 3: ALBEDO = diffuse*marble3_color; ALPHA=1.0; break;
 			//case 50: ALBEDO = diffuse*game_floor_color*simple_hash_noise(quantized_vec3(surface_position), 1.0);
-			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(quantized_vec3(surface_position));
-			//case 50: ALBEDO = diffuse*game_floor_color*worley_noise(surface_position);
+			//case 50: ALBEDO = diffuse*game_floor_color*worley_noise(quantized_vec3(surface_position));
+			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(surface_position);
 				ALPHA=1.0; break; //Material 50 does a couple of things:
 				//1. It multiplies by the lambertian diffuse value.
-				//2. Multiplies by the hash noise.
-					//2a. That hash noise receives a quantized location.
+				//2. Multiplies by the Worley noise.
+					//2a. That Worley noise receives the raw position, no quantizing needed.
 				//3. There is no 3. That's it. Fun fact: vec3's in shader code can be multiplied by
 				//	 floats or vec3's. vec3 * vec3 does a component-wise multiplication, and not
 				//	 a dot-product. This means our code switch-out will be quite simple, regardless
