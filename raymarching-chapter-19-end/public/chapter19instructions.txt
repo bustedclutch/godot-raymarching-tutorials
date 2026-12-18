@@ -158,7 +158,7 @@ Then there's scalars:
 	-Scalars, single numbers which are not vectors but interact with them
 		-Variable types: floats, ints, or references to a single component of a vector like point.y or vertex.z
 		-Examples: distance, time, speed
-		-Overlaps: Things like gravity and acceleration can be either scalars or vectors, depending on whether you (or your engine) split them into a scalar and a directional vector. This is the case in Godot, where, by default, gravity is simply "9.8" and gravity's direction has a normalized vector like (0, -1, 0) if things fall straight down along the Y axis. You could express this same Earth-like gravity as a single vector, such as combined_gravity = vec3(0.0, -9.8, 0.0) by multiplying the scalar by the normalized vector.
+		-Overlaps: Things like gravity and acceleration can be either scalars or vectors, depending on whether you (or your engine) split them into a scalar and a directional vector. This is the case in Godot, where, by default, gravity is simply "9.8" and gravity's direction is a normalized vector like (0, -1, 0) if things fall straight down along the Y axis. You could express this same Earth-like gravity as a single vector, such as combined_gravity = vec3(0.0, -9.8, 0.0), by multiplying the scalar by the normalized vector.
 
 In a foundational raymarch, the vectors work as:
 	-Absolute positions
