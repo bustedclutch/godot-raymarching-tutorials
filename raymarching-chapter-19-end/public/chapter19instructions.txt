@@ -276,5 +276,11 @@ CONGRATULATIONS, YOU HAVE SHADOWS
 
 At this point, you should have working shadows when you play the scene.
 
+AMBIENT LIGHT
+
+You could probably hazard a guess as to how you would give the scene ambient light, so that it objects always have a minimum amount of diffuse light. You're already familiar with the clamp function. If you wanted to apply a minimum of 0.1, you could write it like this, after the addition of shadow:
+
+	diffuse = clamp(diffuse, 0.1, 1.0);
+
 
 

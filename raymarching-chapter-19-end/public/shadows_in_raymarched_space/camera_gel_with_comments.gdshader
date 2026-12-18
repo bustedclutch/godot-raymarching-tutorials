@@ -126,6 +126,8 @@ void fragment() {
 		//Just the two below lines are all that's needed to pull in the shadow march.
 		float shadow = shadow_march(surface_position, surface_normal); // Declare shadow amount
 		diffuse *= shadow; //Adjust diffuse light amount by shadow
+		//Ambient light
+		diffuse = clamp(diffuse, 0.1, 1.0);
 
 		switch (int(distance_to_surface.y)) {
 			case 1: ALBEDO = diffuse*marble1_color; ALPHA=1.0; break;
