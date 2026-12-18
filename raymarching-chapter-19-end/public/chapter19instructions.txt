@@ -121,29 +121,71 @@ When rewriting this, I remembered the light direction. Reminder: light_direction
 
 A REMINDER ABOUT POINTS, VECTORS, SCALARS, AND NORMALIZED VECTORS
 
-I sometimes find my brain lapsing into the abyss and forgetting basic 3D geometry, as a vec3 does a staggering (at minimum) quadruple duty in a game engine: 
+My brain often lapses into the abyss when doing vector math. This is for three reasons. The first reason is that math class uses different words to separate out the different concepts that game engines collapse into the broad category of "vector". The second reason is that there are a LOT of different math concepts that game engines put into a vector. The third reason is that in a game engine these vectors don't stay separated--they casually interact, and they must interact in the right way, or they'll just spit out nonsense.
 
--It expresses a point in 3D space (examples/names include: location, point, position, place)
--It expresses a direction, such as where a character is looking or what direction a light is pointing (examples/names: direction vector, direction, ray direction, normal, bearing, heading, look-at)
--It expresses instructions for movement (displacement vector, translation vector)
+Here's an incomplete list of vec3 concepts that come up again and again and again and that you probably can't avoid:
+
+-Absolute points in 3D space 
+--(examples/names include: location, point, position, place, coordinates, world position, origin, target, vertex)
+-It expresses a direction, such as where a character is looking or what direction a light is pointing 
+--(examples/names: direction vector, direction, ray direction, normal, bearing, heading, look-at, the basis vectors of forward/up/right, (-transform.basis.z in Godot is forward), axis of rotation, gravity direction, aim direction)
+-It expresses direct instructions for movement 
+--(displacement vector, translation vector, offset, delta)
+-Abstract instructions for movement
+--Acceleration and velocity
+-Abstract geometric data
+--(shape sizes in a raymarching function)
+-Angular velocity, which is just shoving the spin axis and length (?????)
+-Non-absolute positions in 3D space, like cell positions of the Worley shader
+-3D texture coordinates, UVW instead of UV coordinates
 -It expresses data with no geometric meaning whatsoever that just so happens to travel well in threes or fours (colors)
 
+Vec3s work in conjunction with scalars, which is just one number, so it'll probably be a float or an int, though people cram scalars in as components of a vec3 all the time.
 
-It's both a 3D location in space and also instructions for how to get to that point in space. The former is more commonly thought of and written about as a "point", and the latter a "vector". Your school math class will often separate them while a game engine expresses them both as a vec3, and it can be hard to get over the fact that your game engine uses the same variable type for different concepts.
+The "vec3s can be anything" aspect isn't what makes it difficult. The thing that makes it difficult is that these vec3s interact with each other, and with scalars, in specific ways that produce either magic or nonsense, depending on whether you chose the correct one.
 
-There's also scalars--when multiplied by a point, they shrink or expand the point's distance from 0, 0, 0, the center of that point's universe. Standing alone, they often represent distance traveled, though they can express other concepts, like speed.
+In a foundational raymarch, the vectors work as:
+-Absolute positions
+-Directions, and a subcategory of a direction, which is the normalized direction vector
+-Translation vectors
+
+A scalar joins the party playing the role of distance.
+
+In grade school, your math class separated out "translation vector" from "point", but these concepts blur into one variable type in game design. This makes it confusing. When I get overwhelmed by it, I step back and ask: "What kind of vector is this?" Because if you don't know, you're just copying and pasting stuff off the internet, and it will break, and you will go crazy.
 
 A normalized vector is a direction whose length is 1 and maintains the direction of the original vector, the length of which could be anything.
 
 What happens when you multiply a "point" or directional vector times another vector meant to express direction?
 
-The answer: Nothing good. Or at least, it's probably not what you want. You usually multiply points and vectors by *matrices* when you want to scale, rotate, or transform points. You multiply vectors by *scalars* when you want to change the distance traveled.
+The answer: Usually nonsense.
 
-For updating the location of a point, you add the directional vector. And to determine the distance along that path of travel, you first multiply the normalized direction by the scalar that reflects the distance.
+When using multiplication, you can multiply a vec3-point by a *matrix* to scale, rotate, or transform it. You can multiply a normalized direction-vector by a *scalar* to create a translation vector
+
+When using addition, you can add the vec3-point to the translation vector to change the point's location.
 
 In normal human terms, if you're in Georgia and going to Florida, the expression would be:
 
 I'm in Georgia (point, expressed as a vec3), and I am traveling south (normalized vec3) for 500 miles (scalar, expressed as a float).
+
+I need the translation vector first, which is (south*500). I then add my position to that translation vector to get my new position (current position + (south*500)).
+
+In pseudocode, you could write that as:
+
+	float distance = 500 miles //scalar
+	vec3 georgia_starting_location = vec3(0,0,0) //point in Georgia
+	vec3 travel_direction = vec3(0,-1,0) //normalized direction
+	vec3 translation_vector = travel_direction * distance
+	vec3 arrival_location_in_florida = georgia_starting_location + translation_vector
+
+Though the raymarcher shortens that last line to:
+
+vec3 arrival_location_in_florida = georgia_starting_location + (travel_direction * distance)
+//// point                       //point                      //direction        //scalar
+
+The parentheses are just there for clarity; order of operations forces the multiplication to happen first.
+
+
+
 
 BACK TO THE CODE
 
