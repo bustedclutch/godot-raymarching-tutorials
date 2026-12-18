@@ -4,15 +4,15 @@ If you haven't already, go ahead and make game_world.tscn your default scene.
 
 Go to "Project" in the main menu, "Project Settings", and type "main scene" into search. This will pull you into the left panel subheading of "Application" and then "Run". Update the main scene there.
 
-Create a new "shadows_in_raymarched_space" folder and copy the current raymarching gel shader into it by right clicking the file and clicking "Move/Duplicate To..." and choosing to copy the file.
+Create a new "shadows_in_raymarched_space" folder and copy the current raymarching gel shader into it by right-clicking the file and clicking "Move/Duplicate To..." and choosing to copy the file.
 
-Update the quad to refer to that version of the shader instead. 
+Update the quad to refer to that version of the shader instead.
 
-I'm deleting all my comments from the shader, because I want to add comments specific to this chapter only about shaders, but if you still find raymarching confusing you might prefer to leave yours in.
+I'm deleting all my comments from the shader, because I want to add comments specific to this chapter only about shadows, but if you still find raymarching confusing you might prefer to leave yours in.
 
 WHAT IS A RAYMARCHED SHADOW?
 
-You might have heard before that shadows are expensive. Once a ray hits a surface, adding a shadow means an additional raymarch for that pixel. This second ray can be called a "secondary ray", "child ray", or "spawned ray". 
+You might have heard before that shadows are expensive. Once a ray hits a surface, adding a shadow means an additional raymarch for that pixel. This second ray can be called a "secondary ray", "child ray", or "spawned ray".
 
 Synonyms for the primary ray include "camera ray", "view ray", and "eye ray".
 
@@ -23,22 +23,22 @@ Some writers just name the secondary ray based on what it's doing:
 -Shadow ray for a shadow
 -Refraction ray for a refraction
 -Transmittance ray for accumulation/attenuation, e.g. Beer's law
--Light march or shadow march. Such marches can be one-hit marches like the one in this chapter. They can also be an accumulating march that gathers light or shadow while stepping through a volume like a cloud or smoke
+-Light march or shadow march. Such marches can be one-hit marches like the one in this chapter. They can also be an accumulating march that gathers light or shadow while stepping through a volume like a cloud or smoke.
 
 NAMING THEM AS FUNCTIONS
 
-Writers might also refer to these marchers by their function names, and it's common for the function name to *not* say march. "softShadow", for example, would probably be a march if everything else in the scene is a march. In such cases where it's turtles all the way down, you might choose to name the functions "shadow()" and "reflection()", rather than "shadow_march()" and "reflection_march()". 
+Writers might also refer to these marchers by their function names, and it's common for the function name to *not* say march. "softShadow", for example, would probably be a march if everything else in the scene is a march. In such cases where it's turtles all the way down, you might choose to name the functions "shadow()" and "reflection()", rather than "shadow_march()" and "reflection_march()".
 
 A SUMMARY OF WHAT THE SHADOW MARCHER MUST DO
 
-Not every pixel illuminated by the primary marcher is fully lit. To answer the question, "what is a shadow", in this case, it's "is there an object between this location and the light source". That question is answered with a second march, the shadow march. It does most of what the primary marcher does, but it does it with a little less detail (usually) and doesn't care about materials or colors, just whether there's an object in the way.
+Not every pixel illuminated by the primary marcher is fully lit. To answer the question "What is a shadow?" in this case: "Is there an object between this location and the light source?" That question is answered with a second march, the shadow march. It does most of what the primary marcher does, but it does it with a little less detail (usually) and doesn't care about materials or colors, just whether there's an object in the way.
 
-The shadow marcher's closing logic is also different than the primary ray marcher--hitting something means returning 0.0 for darkness, and marching successfully toward the sun uninterrupted means returning 1.0 for light.
+The shadow marcher's closing logic is also different from the primary ray marcher's--hitting something means returning 0.0 for darkness, and marching successfully toward the sun uninterrupted means returning 1.0 for light.
 
 
 DECLARE THE SCRIPT-WIDE VARIABLES
 
-The three foundational constants of a march are the hit epsilon, the max steps, and the max evaluation distance. We can re-use the epsilon, and use cheaper constants for shadows:
+The three foundational constants of a march are the hit epsilon, the max steps, and the max evaluation distance. We can reuse the epsilon, and use cheaper constants for shadows:
 
     const int MAX_MARCH_STEPS = 64;
     const float MAX_MARCH_DISTANCE = 20.0;
@@ -53,7 +53,7 @@ ADD A CURIOUS NEW UNIFORM
 Declare this as well; I'll explain what it does below.
 
 
-A STARTER TO TRY FILLING IN 
+A STARTER TO TRY FILLING IN
 
 Here's a code block that isn't completely filled out if you want to take a stab at filling in what you can:
 
@@ -69,7 +69,7 @@ Here's a code block that isn't completely filled out if you want to take a stab 
 
 A REMINDER ABOUT HOW NEURONS WORK AND ESCAPING TUTORIAL HELL
 
-I never went into professional teaching despite taking the classes in college, so, I'll give a reminder about escaping tutorial hell. This applies whether you are learning from a class, a YouTube video, a book, or an AI chatbot. At each step, if you feel like you can code *something*, even if it's just pseudocode, based on what the writer/speaker is saying you're about to do: Force yourself to do it yourself, *before* reading the next line of their code, even if you write something that's a total fail/non-working. If you can kinda sorta write 25% of the gist of a raymarcher without looking at "the answer", you'll actually remember what you learn. If you shut your brain off and just mindlessly retype everything in front of you, you will learn very little.
+I never went into professional teaching despite taking the classes in college, so I'll give a reminder about escaping tutorial hell. This applies whether you are learning from a class, a YouTube video, a book, or an AI chatbot. At each step, if you feel like you can code *something*, even if it's just pseudocode, based on what the writer/speaker is saying you're about to do: Force yourself to do it yourself, *before* reading the next line of their code, even if you write something that's a total fail/non-working. If you can kinda sorta write 25% of the gist of a raymarcher without looking at "the answer", you'll actually remember what you learn. If you shut your brain off and just mindlessly retype everything in front of you, you will learn very little.
 
 This is why people talk a lot about being stuck in tutorial hell. You will stay there *permanently* until you put yourself in the driver's seat.
 
@@ -77,7 +77,7 @@ I try to toss in reminders to do this, but when I'm reading Godot books, every t
 
 BACK TO SHADOW MARCHING
 
-Here's my spin on the completed shadow-marcher:
+Here's my spin on the completed shadow marcher:
 
     float shadow_march(vec3 hit_location, vec3 hit_normal){
         vec3 shadow_ray_origin = hit_location + (hit_normal * (SURFACE_EPSILON * epsilon_shift_multiplier));
@@ -99,7 +99,7 @@ Here's my spin on the completed shadow-marcher:
         return 1.0;
     }
 
-It works similar to a classic ray marcher, with a few changes. 
+It works similarly to a classic ray marcher, with a few changes.
 
 THE DECLARATION
 
@@ -107,7 +107,7 @@ THE DECLARATION
 
 Shadows for our purposes are just light to darkness, without a color or material, so a float output is fine. The marcher will need information about the hit location of the original marcher, for the obvious reason that this is where the shadow march begins. The normal where the marcher returned its hit is a little less obvious.
 
-THE ORIGIN 
+THE ORIGIN
 
 	vec3 shadow_ray_origin = hit_location + (hit_normal * (SURFACE_EPSILON * epsilon_shift_multiplier));
 
@@ -117,11 +117,11 @@ Although one could use a number less than ten, a bigger number lowers the total 
 
 	vec3 shadow_ray_direction = normalize(light_direction);
 
-When rewriting this I remembered the light direction. Reminder: light_direction in this case is *facing* toward the sun, and not the direction the sun faces. I forgot, however, to normalize it, which is essential for directions in a ray marcher, since you want multiplying by a normalized vector to only force a direction, and not scale the vector as a side effect.
+When rewriting this, I remembered the light direction. Reminder: light_direction in this case is *facing* toward the sun, and not the direction the sun faces. I forgot, however, to normalize it, which is essential for directions in a ray marcher, since you want multiplying by a normalized vector to only force a direction, and not scale the vector as a side effect.
 
 A REMINDER ABOUT POINTS, VECTORS, SCALARS, AND NORMALIZED VECTORS
 
-I sometimes find my brain lapsing into the abyss and forgetting basic 3D geometry, as a vec3 does double-duty in a game engine: It's both a 3D location in space, and also instructions for how to get to that point in space. The former is more commonly thought of and written about as a "point", and the latter a "vector". Your school math class will often separate them while a game engine expresses them both as a vec3, and it can be hard to get over the fact that your game engine uses the same variable type for different concepts.
+I sometimes find my brain lapsing into the abyss and forgetting basic 3D geometry, as a vec3 does double duty in a game engine: It's both a 3D location in space and also instructions for how to get to that point in space. The former is more commonly thought of and written about as a "point", and the latter a "vector". Your school math class will often separate them while a game engine expresses them both as a vec3, and it can be hard to get over the fact that your game engine uses the same variable type for different concepts.
 
 There's also scalars--when multiplied by a point, they shrink or expand the point's distance from 0, 0, 0, the center of that point's universe. Standing alone, they often represent distance traveled, though they can express other concepts, like speed.
 
@@ -135,7 +135,7 @@ For updating the location of a point, you add the directional vector. And to det
 
 In normal human terms, if you're in Georgia and going to Florida, the expression would be:
 
-I'm in Georgia (point, expressed as a vec3), and I am traveling South (normalized vec3) for 500 miles (scalar, expressed as a float).
+I'm in Georgia (point, expressed as a vec3), and I am traveling south (normalized vec3) for 500 miles (scalar, expressed as a float).
 
 BACK TO THE CODE
 
@@ -149,9 +149,9 @@ This is the standard march loop, with the subtle distinction that it uses a diff
 
 	vec3 current_position = shadow_ray_origin + shadow_ray_direction * shadow_distance;
 
-In ray marching, the current position is the origin, plus the direction times the distance. I should get that as a bumper sticker. If I had an Etsy shop then that would be on the merch.
+In ray marching, the current position is the origin, plus the direction times the distance. I should get that as a bumper sticker. If I had an Etsy shop, that would be on the merch.
 
-There is something both whimsical and deeply serious about that statement: Position is origin plus direction times distance. 
+There is something both whimsical and deeply serious about that statement: Position is origin plus direction times distance.
 
 	float safe_distance_to_march = get_scene_distance(current_position).x;
 
@@ -171,14 +171,14 @@ The safe distance to march calls the master distance function that finds distanc
 
 The first if-branch checks for a hit.
 
-The else-statement adds to the accumulating shadow-distance for the next step in the for-loop.
+The else-statement adds to the accumulating shadow_distance for the next step in the for-loop.
 
-The last if-branch checks for whether the distance has exceeded the max distance and, if reached, assumes no shadow by returning a 1.0. This is logical for an outdoor scene. Maybe in your scene, this isn't how that assumption should be handled.
+The last if-branch checks whether the distance has exceeded the max distance and, if reached, assumes no shadow by returning a 1.0. This is logical for an outdoor scene. Maybe in your scene, this isn't how that assumption should be handled.
 
 Finally, there's a backup statement, "return 1.0", if none of the above logic captured the end. This final fallback catches the last remaining logical branch, which is when the marcher runs out of march steps.
 
 
-INCORPORATING IT INTO THE EXISTING SHADER 
+INCORPORATING IT INTO THE EXISTING SHADER
 
 The existing shader is doing this:
 
@@ -191,7 +191,7 @@ The existing shader is doing this:
 			case 1: ALBEDO = diffuse*marble1_color; ALPHA=1.0; break;
 			case 2: ALBEDO = diffuse*marble2_color; ALPHA=1.0; break;
 			case 3: ALBEDO = diffuse*marble3_color; ALPHA=1.0; break;
-			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(quantized_vec3(surface_position));
+			case 50: ALBEDO = diffuse*game_floor_color*worley_noise(surface_position);
 				ALPHA=1.0; break;
 			default: ALBEDO = vec3(diffuse); ALPHA=1.0; break;
 		}
@@ -212,7 +212,7 @@ This means just two new lines, which are the two bottom lines with comments in t
 		diffuse *= shadow; //Adjust diffuse light amount by shadow
 
 
-CONGRATULATIONS, YOU HAVE SHADOWS 
+CONGRATULATIONS, YOU HAVE SHADOWS
 
 At this point, you should have working shadows when you play the scene.
 
