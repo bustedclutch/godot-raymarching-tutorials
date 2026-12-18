@@ -142,7 +142,7 @@ Here's an incomplete list of vec3 concepts that come up again and again and agai
 	-Angular velocity, where the vector's direction is the spin axis, and the vector's length is the spin speed, such as radians per second
 
 	-Shape data
-		-Examples: a box's half-widths in a raymarching SDF, an AABB (axis-aligned bounding box)
+		-Examples: a box's half-widths in a raymarching SDF, an AABB formed by two vec3s (AABB stands for axis-aligned bounding box, and one vec3 is the point and the other reflects its size)
 
 	-Grid cell coordinates, which label a cell rather than mark a spot
 		-Example: the cell IDs in the Worley shader
