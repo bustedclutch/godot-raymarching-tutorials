@@ -121,45 +121,57 @@ When rewriting this, I remembered the light direction. Reminder: light_direction
 
 A REMINDER ABOUT POINTS, VECTORS, SCALARS, AND NORMALIZED VECTORS
 
-My brain often lapses into the abyss when doing vector math. This is for three reasons. The first reason is that math class uses different words to separate out the different concepts that game engines collapse into the broad category of "vector". The second reason is that there are a LOT of different math concepts that game engines put into a vector. The third reason is that in a game engine these vectors don't stay separated--they casually interact, and they must interact in the right way, or they'll just spit out nonsense.
+My brain often lapses into the abyss when doing vector math. This is for three reasons. The first reason is that grade school math class uses different words to separate out the different concepts that game engines collapse into the broad category of "vector". The second reason is that there are a LOT of different math concepts that game engines put into a vector. The third reason is that in a game engine these vectors don't stay separated--they casually interact, and they must interact in the right way, or they'll just spit out nonsense.
 
 Here's an incomplete list of vec3 concepts that come up again and again and again and that you probably can't avoid:
 
--Absolute points in 3D space 
---(examples/names include: location, point, position, place, coordinates, world position, origin, target, vertex)
--It expresses a direction, such as where a character is looking or what direction a light is pointing 
---(examples/names: direction vector, direction, ray direction, normal, bearing, heading, look-at, the basis vectors of forward/up/right, (-transform.basis.z in Godot is forward), axis of rotation, gravity direction, aim direction)
--It expresses direct instructions for movement 
---(displacement vector, translation vector, offset, delta)
--Abstract instructions for movement
---Acceleration and velocity
--Abstract geometric data
---(shape sizes in a raymarching function)
--Angular velocity, which is just shoving the spin axis and length (?????)
--Non-absolute positions in 3D space, like cell positions of the Worley shader
--3D texture coordinates, UVW instead of UV coordinates
--It expresses data with no geometric meaning whatsoever that just so happens to travel well in threes or fours (colors)
+	-Absolute points in 3D space
+		-Examples: location, point, position, place, coordinates, world position, origin, target, vertex
 
-Vec3s work in conjunction with scalars, which is just one number, so it'll probably be a float or an int, though people cram scalars in as components of a vec3 all the time.
+	-Directions, such as where a character is looking or where a light is pointing
+		-Examples: direction vector, ray direction, normal, bearing, heading, look-at, axis of rotation, gravity direction, aim direction, and the forward/up/right basis vectors
+		-By now you may have noticed that you sometimes get access to a directional vector as a built-in, but other times you have to extract it from something less intuitive. In Godot, the first one you usually learn is the forward vector, which for 3D nodes is "-transform.basis.z". That's you pulling the z *column* out of the basis matrix to produce a not-yet-normalized forward direction. 
+		-A normalized directional vector has a length of one. You usually need to normalize a direction to make it usable in functions, and the bugs that result when you don't are hard to figure out because it's not the kind of thing that causes a crash or a compilation error, just weirdness.
 
-The "vec3s can be anything" aspect isn't what makes it difficult. The thing that makes it difficult is that these vec3s interact with each other, and with scalars, in specific ways that produce either magic or nonsense, depending on whether you chose the correct one.
+	-Direct instructions for movement
+		-Examples: displacement vector, translation vector, offset, delta
+
+	-Rates of movement
+		-Examples: velocity, acceleration
+
+	-Angular velocity, where the vector's direction is the spin axis, and the vector's length is the spin speed, such as radians per second
+
+	-Shape data
+		-Examples: a box's half-widths in a raymarching SDF, an AABB (axis-aligned bounding box)
+
+	-Grid cell coordinates, which label a cell rather than mark a spot
+		-Example: the cell IDs in the Worley shader
+
+	-3D texture coordinates
+		-Example: UVW coordinates, the 3D version of UV
+
+	-Data with no geometric meaning that happens to travel well in threes or fours
+		-Example: colors
+
+Then there's scalars:
+
+	-Scalars, single numbers which are not vectors but interact with them
+		-Variable types: floats, ints, or references to a single component of a vector like point.y or vertex.z
+		-Examples: distance, time, speed
+		-Overlaps: Things like gravity and acceleration can be either scalars or vectors, depending on whether you (or your engine) split them into a scalar and a directional vector. This is the case in Godot, where, by default, gravity is simply "9.8" and gravity's direction has a normalized vector like (0, -1, 0) if things fall straight down along the Y axis. You could express this same Earth-like gravity as a single vector, such as combined_gravity = vec3(0.0, -9.8, 0.0) by multiplying the scalar by the normalized vector.
 
 In a foundational raymarch, the vectors work as:
--Absolute positions
--Directions, and a subcategory of a direction, which is the normalized direction vector
--Translation vectors
+	-Absolute positions
+	-Directions, or more specifically, normalized directions
+	-Translation vectors
 
 A scalar joins the party playing the role of distance.
-
-In grade school, your math class separated out "translation vector" from "point", but these concepts blur into one variable type in game design. This makes it confusing. When I get overwhelmed by it, I step back and ask: "What kind of vector is this?" Because if you don't know, you're just copying and pasting stuff off the internet, and it will break, and you will go crazy.
-
-A normalized vector is a direction whose length is 1 and maintains the direction of the original vector, the length of which could be anything.
 
 What happens when you multiply a "point" or directional vector times another vector meant to express direction?
 
 The answer: Usually nonsense.
 
-When using multiplication, you can multiply a vec3-point by a *matrix* to scale, rotate, or transform it. You can multiply a normalized direction-vector by a *scalar* to create a translation vector
+When using multiplication, you can multiply a vec3-point by a *matrix* to scale, rotate, or transform it. You can multiply a normalized direction-vector by a *scalar* to create a translation vector.
 
 When using addition, you can add the vec3-point to the translation vector to change the point's location.
 
@@ -172,20 +184,18 @@ I need the translation vector first, which is (south*500). I then add my positio
 In pseudocode, you could write that as:
 
 	float distance = 500 miles //scalar
-	vec3 georgia_starting_location = vec3(0,0,0) //point in Georgia
-	vec3 travel_direction = vec3(0,-1,0) //normalized direction
+	vec3 georgia_starting_location = vec3(0.,0.,0.) //point in Georgia, if you think of Georgia as the center of the universe, which I do
+	vec3 travel_direction = vec3(0.,0.,1.) //normalized direction; in a default 3D Godot space, where default forward is north, this is a traveler walking south
 	vec3 translation_vector = travel_direction * distance
 	vec3 arrival_location_in_florida = georgia_starting_location + translation_vector
 
-Though the raymarcher shortens that last line to:
+The raymarcher consolidates two lines to one:
 
-vec3 arrival_location_in_florida = georgia_starting_location + (travel_direction * distance)
-//// point                       //point                      //direction        //scalar
+	vec3 arrival_location_in_florida = georgia_starting_location + (travel_direction * distance)
+	//point                          =          point            +      direction    *   scalar
+	//vec3                           =          vec3             +      vec3         *   float
 
 The parentheses are just there for clarity; order of operations forces the multiplication to happen first.
-
-
-
 
 BACK TO THE CODE
 
