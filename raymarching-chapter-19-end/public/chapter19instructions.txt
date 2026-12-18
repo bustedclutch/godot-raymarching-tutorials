@@ -121,11 +121,19 @@ When rewriting this, I remembered the light direction. Reminder: light_direction
 
 A REMINDER ABOUT POINTS, VECTORS, SCALARS, AND NORMALIZED VECTORS
 
-I sometimes find my brain lapsing into the abyss and forgetting basic 3D geometry, as a vec3 does double duty in a game engine: It's both a 3D location in space and also instructions for how to get to that point in space. The former is more commonly thought of and written about as a "point", and the latter a "vector". Your school math class will often separate them while a game engine expresses them both as a vec3, and it can be hard to get over the fact that your game engine uses the same variable type for different concepts.
+I sometimes find my brain lapsing into the abyss and forgetting basic 3D geometry, as a vec3 does a staggering (at minimum) quadruple duty in a game engine: 
+
+-It expresses a point in 3D space (examples/names include: location, point, position, place)
+-It expresses a direction, such as where a character is looking or what direction a light is pointing (examples/names: direction vector, direction, ray direction, normal, bearing, heading, look-at)
+-It expresses instructions for movement (displacement vector, translation vector)
+-It expresses data with no geometric meaning whatsoever that just so happens to travel well in threes or fours (colors)
+
+
+It's both a 3D location in space and also instructions for how to get to that point in space. The former is more commonly thought of and written about as a "point", and the latter a "vector". Your school math class will often separate them while a game engine expresses them both as a vec3, and it can be hard to get over the fact that your game engine uses the same variable type for different concepts.
 
 There's also scalars--when multiplied by a point, they shrink or expand the point's distance from 0, 0, 0, the center of that point's universe. Standing alone, they often represent distance traveled, though they can express other concepts, like speed.
 
-A normalized vector is a direction whose length is 1 and maintains the direction of the original vector.
+A normalized vector is a direction whose length is 1 and maintains the direction of the original vector, the length of which could be anything.
 
 What happens when you multiply a "point" or directional vector times another vector meant to express direction?
 
